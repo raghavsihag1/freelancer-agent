@@ -121,7 +121,7 @@ def list_messages(status: str = "pending_approval"):
     conn = get_connection()
     rows = conn.execute(
         """
-        SELECT messages.*, leads.business_name
+        SELECT messages.*, leads.business_name, leads.email AS lead_email
         FROM messages JOIN leads ON leads.id = messages.lead_id
         WHERE messages.status = ?
         ORDER BY messages.id DESC
@@ -283,3 +283,30 @@ def generate_followups():
     conn.commit()
     conn.close()
     return {"followups_created": len(created), "details": created}
+
+@app.post("/messages/{message_id}/mark-sent")
+def mark_sent(message_id: int):
+    conn = get_connection()
+    message = conn.execute(
+        "SELECT * FROM messages WHERE id = ?", (message_id,)
+    ).fetchone()
+    if message is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Message not found")
+    if message["status"] != "approved":
+        conn.close()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Only approved messages can be sent. This one is {message['status']}.",
+        )
+    conn.execute(
+        "UPDATE messages SET status = 'sent', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (message_id,),
+    )
+    conn.execute(
+        "UPDATE leads SET stage = 'contacted', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (message["lead_id"],),
+    )
+    conn.commit()
+    conn.close()
+    return {"message_id": message_id, "status": "sent", "lead_stage": "contacted"}
