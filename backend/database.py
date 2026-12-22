@@ -1,0 +1,38 @@
+import sqlite3
+from pathlib import Path
+
+DB_PATH = Path(__file__).parent / "freelancer_agent.db"
+
+STAGES = [
+    "new", "audited", "contacted", "replied", "call_booked",
+    "proposal_sent", "paid", "delivered", "lost", "opted_out",
+]
+
+
+def get_connection():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    conn = get_connection()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS leads (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            business_name TEXT NOT NULL,
+            segment TEXT,
+            city TEXT,
+            website TEXT,
+            email TEXT,
+            phone TEXT,
+            stage TEXT NOT NULL DEFAULT 'new',
+            audit_score INTEGER,
+            audit_notes TEXT,
+            source TEXT,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    conn.commit()
+    conn.close()
