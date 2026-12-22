@@ -34,3 +34,33 @@ Best regards,
 Raghav
 """
     return subject, body
+
+def generate_followup(lead, attempt):
+    if attempt == 1:
+        subject = f"Re: {lead['business_name']} on Google"
+        body = f"""Hello,
+
+Just following up on my previous message about {lead['business_name']}'s
+presence on Google.
+
+The offer still stands: a free detailed audit of your online presence,
+with specific fixes. No charge, no obligation.
+
+Would a short call this week work?
+
+Best regards,
+Raghav
+"""
+    else:
+        subject = f"Should I close your file, {lead['business_name']}?"
+        body = f"""Hello,
+
+I have not heard back, so I will assume improving {lead['business_name']}'s
+Google presence is not a priority right now. No problem at all.
+
+If that changes, reply to this email and I will send the free audit.
+
+Best regards,
+Raghav
+"""
+    return subject, body

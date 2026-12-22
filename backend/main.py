@@ -5,7 +5,8 @@ import io
 from fastapi import File, UploadFile
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from drafts import generate_outreach
+
+from drafts import generate_followup, generate_outreach
 
 from database import STAGES, get_connection, init_db
 
@@ -222,3 +223,63 @@ async def import_leads(file: UploadFile = File(...)):
     conn.commit()
     conn.close()
     return {"imported": imported, "skipped_duplicates": skipped, "errors": errors}
+
+
+@app.post("/followups/generate")
+def generate_followups():
+    conn = get_connection()
+    leads = conn.execute(
+        "SELECT * FROM leads WHERE stage = 'contacted'"
+    ).fetchall()
+
+    created = []
+    for lead in leads:
+        sent = conn.execute(
+            """
+            SELECT * FROM messages
+            WHERE lead_id = ? AND status = 'sent'
+            ORDER BY id DESC
+            """,
+            (lead["id"],),
+        ).fetchall()
+        if not sent:
+            continue
+
+        kinds_sent = [m["kind"] for m in sent]
+        last_sent_at = sent[0]["updated_at"]
+
+        age_days = conn.execute(
+            "SELECT julianday('now') - julianday(?)", (last_sent_at,)
+        ).fetchone()[0]
+
+        if "followup_2" in kinds_sent:
+            continue
+        if "followup_1" in kinds_sent and age_days >= 4:
+            attempt, kind = 2, "followup_2"
+        elif "followup_1" not in kinds_sent and age_days >= 3:
+            attempt, kind = 1, "followup_1"
+        else:
+            continue
+
+        existing = conn.execute(
+            """
+            SELECT id FROM messages
+            WHERE lead_id = ? AND kind = ?
+              AND status IN ('pending_approval', 'approved')
+            """,
+            (lead["id"], kind),
+        ).fetchone()
+        if existing:
+            continue
+
+        subject, body = generate_followup(dict(lead), attempt)
+        cursor = conn.execute(
+            "INSERT INTO messages (lead_id, kind, subject, body) VALUES (?, ?, ?, ?)",
+            (lead["id"], kind, subject, body),
+        )
+        created.append({"lead_id": lead["id"], "kind": kind,
+                        "message_id": cursor.lastrowid})
+
+    conn.commit()
+    conn.close()
+    return {"followups_created": len(created), "details": created}
