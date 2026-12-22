@@ -5,6 +5,10 @@ from pydantic import BaseModel
 
 from database import STAGES, get_connection, init_db
 
+import json
+
+from audit import audit_website
+
 app = FastAPI(title="Freelancer Agent API")
 init_db()
 
@@ -55,3 +59,27 @@ def list_leads(stage: Optional[str] = None):
         rows = conn.execute("SELECT * FROM leads ORDER BY id DESC").fetchall()
     conn.close()
     return [dict(row) for row in rows]
+
+@app.post("/leads/{lead_id}/audit")
+def audit_lead(lead_id: int):
+    conn = get_connection()
+    lead = conn.execute("SELECT * FROM leads WHERE id = ?", (lead_id,)).fetchone()
+    if lead is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    result = audit_website(lead["website"])
+
+    conn.execute(
+        """
+        UPDATE leads
+        SET audit_score = ?, audit_notes = ?, stage = 'audited',
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        """,
+        (result["score"], json.dumps(result["findings"]), lead_id),
+    )
+    conn.commit()
+    conn.close()
+    return {"lead_id": lead_id, "score": result["score"],
+            "findings": result["findings"]}
