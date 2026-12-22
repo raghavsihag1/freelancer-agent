@@ -1,5 +1,8 @@
 from typing import Optional
 
+import csv
+import io
+from fastapi import File, UploadFile
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from drafts import generate_outreach
@@ -159,3 +162,63 @@ def _set_message_status(message_id, new_status):
     conn.commit()
     conn.close()
     return {"message_id": message_id, "status": new_status}
+
+@app.post("/leads/import")
+async def import_leads(file: UploadFile = File(...)):
+    if not file.filename.endswith(".csv"):
+        raise HTTPException(status_code=400, detail="Only .csv files are accepted.")
+
+    content = (await file.read()).decode("utf-8-sig")
+    reader = csv.DictReader(io.StringIO(content))
+
+    if reader.fieldnames is None or "business_name" not in reader.fieldnames:
+        raise HTTPException(
+            status_code=400,
+            detail="CSV must have a header row including business_name.",
+        )
+
+    conn = get_connection()
+    imported, skipped, errors = 0, 0, []
+
+    for line_number, row in enumerate(reader, start=2):
+        name = (row.get("business_name") or "").strip()
+        if not name:
+            errors.append(f"Line {line_number}: missing business_name")
+            continue
+
+        email = (row.get("email") or "").strip() or None
+        website = (row.get("website") or "").strip() or None
+
+        duplicate = None
+        if email:
+            duplicate = conn.execute(
+                "SELECT id FROM leads WHERE email = ?", (email,)
+            ).fetchone()
+        if duplicate is None and website:
+            duplicate = conn.execute(
+                "SELECT id FROM leads WHERE website = ?", (website,)
+            ).fetchone()
+        if duplicate is not None:
+            skipped += 1
+            continue
+
+        conn.execute(
+            """
+            INSERT INTO leads (business_name, segment, city, website, email, phone, source)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                name,
+                (row.get("segment") or "").strip() or None,
+                (row.get("city") or "").strip() or None,
+                website,
+                email,
+                (row.get("phone") or "").strip() or None,
+                (row.get("source") or "").strip() or "csv-import",
+            ),
+        )
+        imported += 1
+
+    conn.commit()
+    conn.close()
+    return {"imported": imported, "skipped_duplicates": skipped, "errors": errors}
