@@ -19,5 +19,17 @@ decides what to say. Every send needs human approval in v1.
 
 ## Status
 
-In development. MVP: lead import, audit engine, draft generator with
-approval queue, email follow-ups, reply classification, CRM pipeline.
+## Status
+
+In development — first working slices built and verified locally:
+
+- [x] Lead CRM pipeline (SQLite): `new → audited → contacted → replied → call_booked → proposal_sent → paid → delivered`
+- [x] Website audit engine: HTTPS, speed, title, meta description, H1, mobile viewport, sitemap — scored out of 100, with an SSRF guard
+- [x] Outreach draft generator quoting the top audit failures
+- [x] Human-approval queue: drafts wait for approval, and only approved messages can be marked sent
+- [x] CSV lead import with deduplication (re-importing the same file imports zero)
+- [x] Follow-up generation: day-3 follow-up and day-7 breakup draft into the approval queue
+- [x] n8n workflow: reads approved messages, sends via SMTP, reports mark-sent back to the backend (test sends only; dedicated sending domain pending before real outreach)
+- [ ] Reply classification and call booking
+- [ ] Lead discovery
+- [ ] Next.js dashboard
