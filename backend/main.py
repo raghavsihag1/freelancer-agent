@@ -14,6 +14,8 @@ import json
 
 from audit import audit_website
 
+from replies import classify_reply, draft_reply_response
+
 app = FastAPI(title="Freelancer Agent API")
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -374,3 +376,64 @@ def cancel_approval(message_id: int):
     conn.commit()
     conn.close()
     return {"message_id": message_id, "status": "pending_approval"}
+
+
+
+
+class ReplyCreate(BaseModel):
+    body: str
+
+
+@app.post("/leads/{lead_id}/reply")
+def record_reply(lead_id: int, reply: ReplyCreate):
+    conn = get_connection()
+    lead = conn.execute(
+        "SELECT * FROM leads WHERE id = ?", (lead_id,)
+    ).fetchone()
+    if lead is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    intent = classify_reply(reply.body)
+    conn.execute(
+        "INSERT INTO replies (lead_id, body, intent) VALUES (?, ?, ?)",
+        (lead_id, reply.body, intent),
+    )
+
+    stage = {
+        "opt_out": "opted_out",
+        "not_interested": "lost",
+    }.get(intent, "replied")
+    conn.execute(
+        "UPDATE leads SET stage = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (stage, lead_id),
+    )
+
+    draft_id = None
+    if intent not in ("opt_out", "not_interested"):
+        subject, body = draft_reply_response(dict(lead), intent)
+        cursor = conn.execute(
+            "INSERT INTO messages (lead_id, kind, subject, body) VALUES (?, 'reply_response', ?, ?)",
+            (lead_id, subject, body),
+        )
+        draft_id = cursor.lastrowid
+
+    conn.commit()
+    conn.close()
+    return {"lead_id": lead_id, "intent": intent, "stage": stage,
+            "draft_message_id": draft_id}
+
+
+@app.get("/replies")
+def list_replies():
+    conn = get_connection()
+    rows = conn.execute(
+        """
+        SELECT replies.*, leads.business_name
+        FROM replies
+        JOIN leads ON leads.id = replies.lead_id
+        ORDER BY replies.id DESC
+        """
+    ).fetchall()
+    conn.close()
+    return [dict(row) for row in rows]

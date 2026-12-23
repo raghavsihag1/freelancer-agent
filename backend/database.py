@@ -47,4 +47,16 @@ def init_db():
         updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     )
 """)
+
+    conn.execute(
+    """
+    CREATE TABLE IF NOT EXISTS replies (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        lead_id INTEGER NOT NULL REFERENCES leads(id),
+        body TEXT NOT NULL,
+        intent TEXT NOT NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )
+    """
+)
     conn.close()
