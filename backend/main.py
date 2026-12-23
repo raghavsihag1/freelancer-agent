@@ -88,14 +88,12 @@ def audit_lead(lead_id: int):
 
     result = audit_website(lead["website"])
 
+    keep_stage = lead["stage"] in ("opted_out", "lost", "contacted", "replied")
+    new_stage = lead["stage"] if keep_stage else "audited"
     conn.execute(
-        """
-        UPDATE leads
-        SET audit_score = ?, audit_notes = ?, stage = 'audited',
-            updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-        """,
-        (result["score"], json.dumps(result["findings"]), lead_id),
+    "UPDATE leads SET audit_score = ?, audit_notes = ?, stage = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    (result["score"], json.dumps(result["findings"]), new_stage, lead_id),
+
     )
     conn.commit()
     conn.close()
@@ -110,6 +108,14 @@ def create_draft(lead_id: int):
     if lead is None:
         conn.close()
         raise HTTPException(status_code=404, detail="Lead not found")
+
+    if lead["stage"] in ("opted_out", "lost"):
+        conn.close()
+        raise HTTPException(
+        status_code=400,
+        detail=f"Lead is {lead['stage']}. No further outreach allowed.",
+    )
+    
     if not lead["audit_notes"]:
         conn.close()
         raise HTTPException(status_code=400,
@@ -169,6 +175,16 @@ def _set_message_status(message_id, new_status):
             status_code=400,
             detail=f"Message is already {message['status']}, cannot change.",
         )
+    if new_status == "approved":
+        lead = conn.execute(
+            "SELECT stage FROM leads WHERE id = ?", (message["lead_id"],)
+        ).fetchone()
+        if lead and lead["stage"] in ("opted_out", "lost"):
+            conn.close()
+            raise HTTPException(
+                status_code=400,
+                detail=f"Lead is {lead['stage']}. Cannot approve outreach.",
+            )
     conn.execute(
         "UPDATE messages SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
         (new_status, message_id),

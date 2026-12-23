@@ -53,7 +53,7 @@ setMessages(await m.json());
 setApproved(await a.json());
 setLeads(await l.json());
 setReplies(await r.json());
-      setError("");
+      
     } catch {
       setError("Cannot reach backend. Is Uvicorn running on port 8000?");
     }
@@ -106,13 +106,12 @@ async function cancelApproval(id: number) {
 }
 
 async function leadAction(id: number, action: "audit" | "draft") {
-  setBusy(action === "audit" ? "Auditing website..." : "Writing draft...");
+  setBusy(`${action} ${id}`);
+  setError("");
   const res = await fetch(`${API}/leads/${id}/${action}`, { method: "POST" });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    setError(data.detail || `Could not ${action} lead ${id}.`);
-  } else {
-    setError("");
+    setError(data.detail || `${action} failed`);
   }
   setBusy("");
   load();
@@ -127,8 +126,8 @@ async function leadAction(id: number, action: "audit" | "draft") {
       </p>
 
       {error && (
-        <p className="mt-4 rounded bg-red-100 p-3 text-red-800">{error}</p>
-      )}
+  <p className="mt-4 rounded bg-red-100 px-4 py-2 text-red-800">{error}</p>
+)}
 
       <h2 className="mt-10 text-xl font-semibold">Add lead</h2>
 <div className="mt-3 grid grid-cols-2 gap-3">
