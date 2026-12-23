@@ -212,6 +212,8 @@ async def import_leads(file: UploadFile = File(...)):
             skipped += 1
             continue
 
+
+
         conn.execute(
             """
             INSERT INTO leads (business_name, segment, city, website, email, phone, source)
@@ -319,3 +321,56 @@ def mark_sent(message_id: int):
     conn.commit()
     conn.close()
     return {"message_id": message_id, "status": "sent", "lead_stage": "contacted"}
+
+
+class MessageEdit(BaseModel):
+    subject: str
+    body: str
+
+
+@app.patch("/messages/{message_id}")
+def edit_message(message_id: int, edit: MessageEdit):
+    conn = get_connection()
+    message = conn.execute(
+        "SELECT * FROM messages WHERE id = ?", (message_id,)
+    ).fetchone()
+    if message is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Message not found")
+    if message["status"] != "pending_approval":
+        conn.close()
+        raise HTTPException(
+            status_code=400,
+            detail="Only drafts pending approval can be edited.",
+        )
+    conn.execute(
+        "UPDATE messages SET subject = ?, body = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (edit.subject, edit.body, message_id),
+    )
+    conn.commit()
+    conn.close()
+    return {"message_id": message_id, "status": "pending_approval"}
+
+
+@app.post("/messages/{message_id}/cancel-approval")
+def cancel_approval(message_id: int):
+    conn = get_connection()
+    message = conn.execute(
+        "SELECT * FROM messages WHERE id = ?", (message_id,)
+    ).fetchone()
+    if message is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Message not found")
+    if message["status"] != "approved":
+        conn.close()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Only approved messages can be cancelled. This one is {message['status']}.",
+        )
+    conn.execute(
+        "UPDATE messages SET status = 'pending_approval', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (message_id,),
+    )
+    conn.commit()
+    conn.close()
+    return {"message_id": message_id, "status": "pending_approval"}
