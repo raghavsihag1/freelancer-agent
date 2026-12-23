@@ -17,8 +17,6 @@ First user: me. First offer: website + SEO for businesses across India.
 Rule: logic lives in Python only. n8n calls Python endpoints; it never
 decides what to say. Every send needs human approval in v1.
 
-
-
 ## Status
 
 In development — working slices built and verified locally:
@@ -29,10 +27,12 @@ In development — working slices built and verified locally:
 - [x] Human-approval queue: drafts wait for approval, only approved messages can be marked sent, approval can be cancelled before sending
 - [x] CSV lead import with deduplication (re-importing the same file imports zero)
 - [x] Follow-up generation: day-3 follow-up and day-7 breakup draft into the approval queue
-- [x] n8n workflow: reads approved messages, sends via SMTP, reports mark-sent back to the backend (test sends only; dedicated sending domain pending before real outreach)
-- [x] Next.js dashboard: add lead, audit/draft actions, editable drafts, approval queue, approved list, replies view, pipeline table
+- [x] Next.js dashboard: add lead, audit/draft actions, editable drafts, approval queue, approved list, replies view, pipeline table, visible error reporting
 - [x] Reply classification: interested / price / not now / not interested / opt-out, with stage movement and response drafts for approval
-- [ ] n8n scheduling: daily follow-up generation and IMAP reply check
+- [x] Opt-out enforcement: no drafts, approvals, or sends for opted-out or lost leads; auditing never resurrects a closed lead
+- [x] n8n scheduling: hourly send of approved messages via SMTP, daily follow-up generation, IMAP reply check (test sends only; dedicated sending domain pending before real outreach)
+- [ ] Send cap and redirect SSRF hardening
 - [ ] Proposal generator
 - [ ] Lead discovery
 - [ ] Metrics
+- [ ] Authentication before deployment
