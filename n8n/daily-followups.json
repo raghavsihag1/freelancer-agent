@@ -1,0 +1,65 @@
+{
+  "name": "Daily follow-ups",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9058b935-96b8-4d05-a973-9e408cda7517",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/followups/generate",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "24880d39-380f-42c6-9f49-ad8900034c96",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6111da07-d630-4f86-89f3-daac8f2c1980",
+  "meta": {
+    "instanceId": "a0307f2264859f1dca65135364d94fc508d8475f0a0ad5030ad03b5d62a8e726"
+  },
+  "nodeGroups": [],
+  "id": "nlvHxyC9zRRrOZqd",
+  "tags": []
+}

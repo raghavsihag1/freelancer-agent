@@ -2,17 +2,6 @@
   "name": "Send approved messages",
   "nodes": [
     {
-      "parameters": {},
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
-      "position": [
-        0,
-        0
-      ],
-      "id": "a0f0681a-f2c6-4872-81a8-5fb577656521",
-      "name": "When clicking ‘Execute workflow’"
-    },
-    {
       "parameters": {
         "url": "http://127.0.0.1:8000/messages?status=approved",
         "options": {}
@@ -20,7 +9,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        224,
+        272,
         0
       ],
       "id": "a3a2e2a4-76eb-4ea1-849f-9a5fe838ab39",
@@ -35,7 +24,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        672,
+        656,
         0
       ],
       "id": "d40c61a8-ab76-4b87-a839-0fa17e8bc0ba",
@@ -65,21 +54,29 @@
           "name": "SMTP account"
         }
       }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        112,
+        0
+      ],
+      "id": "d8cf61ae-741e-4d23-be64-a7f4dabf91d7",
+      "name": "Schedule Trigger"
     }
   ],
   "pinData": {},
   "connections": {
-    "When clicking ‘Execute workflow’": {
-      "main": [
-        [
-          {
-            "node": "HTTP Request",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "HTTP Request": {
       "main": [
         [
@@ -103,12 +100,12 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "8329f19f-1044-4be2-8e83-569d74859e27",
+  "versionId": "4078c375-ecf4-4a03-a9ac-f3a57ec5dcc0",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "a0307f2264859f1dca65135364d94fc508d8475f0a0ad5030ad03b5d62a8e726"

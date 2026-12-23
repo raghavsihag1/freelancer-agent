@@ -1,0 +1,119 @@
+{
+  "name": "reply-check",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cac1b602-afa4-474b-9730-17ff8cf8184d",
+      "name": "Email Trigger (IMAP)",
+      "credentials": {
+        "imap": {
+          "id": "oIBX19JIeLsuS326",
+          "name": "IMAP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/replies/inbound",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{ $json.metadata[\"return-path\"] }}"
+            },
+            {
+              "name": "body",
+              "value": "={{ $json.textPlain }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "38a65fdd-dad5-4746-b6d6-192221f29b6d",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {
+    "Email Trigger (IMAP)": [
+      {
+        "json": {
+          "textHtml": "<div dir=\"ltr\">how much do you charge?</div><br><div class=\"gmail_quote gmail_quote_container\"><div dir=\"ltr\" class=\"gmail_attr\">On Wed, Dec 23, 2026 at 3:11 PM &lt;<a href=\"mailto:rgvsihag@gmail.com\">rgvsihag@gmail.com</a>&gt; wrote:<br></div><blockquote class=\"gmail_quote\" style=\"margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex\">Hello,<br>\r\n<br>\r\nI reviewed the website of Self Test Business and found a few issues that are likely costing you customers from Google:<br>\r\n- Missing or weak meta description. Google guesses what to show.<br>\r\n- No H1 heading on homepage.<br>\r\n- No sitemap.xml. Google may miss pages.<br>\r\n<br>\r\nI help businesses fix exactly this: a fast website with proper SEO, so<br>\r\ncustomers searching on Google actually find you. I recently took a clinic<br>\r\nwebsite from weak scores to 90+ SEO across all its pages.<br>\r\n<br>\r\nWould you like a free detailed audit of your online presence? No charge,<br>\r\nno obligation. If it makes sense, we can discuss next steps on a short call.<br>\r\n<br>\r\nBest regards,<br>\r\nRaghav Sihag<br>\r\n<br>\r\n<br>\r\n---<br>\r\nThis email was sent automatically with n8n<br>\r\n<a href=\"https://n8n.io\" rel=\"noreferrer\" target=\"_blank\">https://n8n.io</a><br>\r\n</blockquote></div>\r\n",
+          "textPlain": "how much do you charge?\r\n\r\nOn Wed, Dec 23, 2026 at 3:11 PM <rgvsihag@gmail.com> wrote:\r\n\r\n> Hello,\r\n>\r\n> I reviewed the website of Self Test Business and found a few issues that\r\n> are likely costing you customers from Google:\r\n> - Missing or weak meta description. Google guesses what to show.\r\n> - No H1 heading on homepage.\r\n> - No sitemap.xml. Google may miss pages.\r\n>\r\n> I help businesses fix exactly this: a fast website with proper SEO, so\r\n> customers searching on Google actually find you. I recently took a clinic\r\n> website from weak scores to 90+ SEO across all its pages.\r\n>\r\n> Would you like a free detailed audit of your online presence? No charge,\r\n> no obligation. If it makes sense, we can discuss next steps on a short\r\n> call.\r\n>\r\n> Best regards,\r\n> Raghav Sihag\r\n>\r\n>\r\n> ---\r\n> This email was sent automatically with n8n\r\n> https://n8n.io\r\n>\r\n",
+          "metadata": {
+            "delivered-to": "rgvsihag@gmail.com",
+            "received": "by 2002:a05:6021:2317:b0:7f7:2b90:eed2 with SMTP id wj23csp844691wdb; Wed, 23 Dec 2026 02:10:10 -0800 (PST)",
+            "x-received": "by 2002:a05:690e:140d:b0:682:234:4a81 with SMTP id 956f58d0204a3-6820ebdb699mr1866677d50.84.1798020610040; Wed, 23 Dec 2026 02:10:10 -0800 (PST)",
+            "arc-seal": "i=2; a=rsa-sha256; t=1798020610; cv=pass; d=google.com; s=arc-20260327; b=TsmlGmnNXH1wmctMeRHXgrJ9PdFXCSkZGul/RLNq9beJjxRr4dIyadsivvBYZRTvOp ddQ9wPXXhR1aC/wSp/GbQITg8hvPMG6dXGg3W0QezBgOUzoHlSv7KFqMNxW99QZa/i9w HjO2ccqIRy+HOsjyBUPMLpmR+BD7lusQqLghabkyHXNQA+MmkoXZe+mDbcDRVSNDyQLR EXY6fGXONSpXEH/k5oFeneSOF9bEmhN+FyLULR+odl53mXr9dDUb+LfB9eEuk7d6q3dj xva04PhaltCRJao8X1kdTE3f/ECX/WYO0WZ4hYTXDJE7VhmyyzNinbpe/JjuVlQns5h2 YJTg==",
+            "arc-message-signature": "i=2; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20260327; h=to:subject:message-id:date:from:in-reply-to:references:mime-version :dkim-signature; bh=L7YTuO07ZlM42+10ynwB+/du4OM1JfWPyxQxXO3EVCU=; fh=ExV52cCnIiWkz9JA7JIfTkLM982xb0qGeCg+/D/9/nQ=; b=JEOywc+1SnlBA3htjllPd1zT1DmMR6O2lxBT5NhrXG7cYrMtdddaH1W6/yMPcAm+yo vH0NblIzjauzyUOF34SCgu8Ghb3oPGQppmqL1CtBirEMR0eaQtbswtVQMlcIVn+ZVdy9 Zkx4AB73+cW1yOQ6dvOfkqcnOTt+M7uxXc+aHgedOlMC02NiPLgYnQYuJdYSJd2/hEh7 Evnn3UlDeBiSqcd5ypBfqciNWULxYCvwptqscXJb23S8hCWGcq76AhssnuQt/8w0ehC8 V4l8vhxOqyqKs1o0EcWITOXMq1g9PKSYnDg1Af+7fFiLQWODCPWNp8b4KB5hceeId86+ yueA==; dara=google.com",
+            "arc-authentication-results": "i=2; mx.google.com; dkim=pass header.i=@du.ac.in header.s=google header.b=mD3qCV4p; arc=pass (i=1); spf=pass (google.com: domain of raghav.25076@ce.du.ac.in designates 209.85.220.41 as permitted sender) smtp.mailfrom=raghav.25076@ce.du.ac.in; dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=du.ac.in; dara=pass header.i=@gmail.com",
+            "return-path": "<raghav.25076@ce.du.ac.in>",
+            "received-spf": "pass (google.com: domain of raghav.25076@ce.du.ac.in designates 209.85.220.41 as permitted sender) client-ip=209.85.220.41;",
+            "authentication-results": "mx.google.com; dkim=pass header.i=@du.ac.in header.s=google header.b=mD3qCV4p; arc=pass (i=1); spf=pass (google.com: domain of raghav.25076@ce.du.ac.in designates 209.85.220.41 as permitted sender) smtp.mailfrom=raghav.25076@ce.du.ac.in; dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=du.ac.in; dara=pass header.i=@gmail.com",
+            "dkim-signature": "v=1; a=rsa-sha256; c=relaxed/relaxed; d=du.ac.in; s=google; t=1798020609; x=1798625409; dara=google.com; h=content-type:to:subject:message-id:date:from:in-reply-to:references :mime-version:from:to:cc:subject:date:message-id:reply-to :content-type; bh=L7YTuO07ZlM42+10ynwB+/du4OM1JfWPyxQxXO3EVCU=; b=mD3qCV4pr1KMRlRV6UvTNqWaLEaHH9s1YLRHxDDvjGH1G6WN8iRP/rxsqusq5JkBwW 72jrOB6T7HaL9PDde8LgTyjA14lDzTyFCfOHnueymxLdz21UOuiKaviFZMflvB0vZ9CO P9Uoq9mSeaBNVuIVxlW8d+xQLIzj2E6nPS+Uw=",
+            "x-google-dkim-signature": "v=1; a=rsa-sha256; c=relaxed/relaxed; d=1e100.net; s=20260707; t=1798020609; x=1798625409; h=content-type:to:subject:message-id:date:from:in-reply-to:references :mime-version:x-gm-gg:x-gm-message-state:from:to:cc:subject:date :message-id:reply-to:content-type; bh=L7YTuO07ZlM42+10ynwB+/du4OM1JfWPyxQxXO3EVCU=; b=AsnZi/8GNQ2pltGX+rZFWzhxb7EjIZQj0Sl1A4LWMQaOf0riQU2YeQKFua2IRwbsiY rxVDKaF1NzZ1H0gh+FjXlJFn24Q6S+yCai5Wi0w6KgPtCbyxjiY8cgbA9d1woHY5miow VnbT55UsuV7io676oOxdldb3eIgpmer76zDEZPGCycjVzWaEQ69oA3T8ZXfDps7fCYTX WmZxZ00ruJGdQqEsDJR+AydyTGPrGUrs/Ba85WG+xXF+8UIBjT3z1/Fi0UMIA6E7i0l8 1Q/Tu0/DUCGk6Fj8hAyBM05KUw+/cz+lLwk8ZQ+d5sYwNXPLy97pNo0BIYRN6lvmrihO Muug==",
+            "x-gm-message-state": "AB4q+uErzIdFzL47PW2GxewaIoGR73EQY64q77W/xsGuUzsBQ9x1ZL4E 1BLh6mwBLd7kjp8DA0H797bsMVYq7fmCgkJl1/yWGzieDO+6VuUFWD53CKqD+HdVz/stAU45iWE ATtzMcFHS5voxnETvnwgIWhPPYskQHLzGQmkmsQO9yIB65g2HvNI0",
+            "x-gm-gg": "AZFdTZdlNFSmFt0yhkc4hr9b0OeIubfXnnW51m16K4PiA241G6sThowZas9zo1PSihe 8US4gVIj5BdWdbXsFfA5EQlPkzXXUz8Am351eXHhqhcyuQcVRbXCr6e+287sdOjqIO4GdRzrh1N 1bQLyX3Sy8+qfXpHCZK4+3BS16f3KfGpJsa9apt0+/jvAHhpovkC01EW3Jnr4DUJYoMcOkt6UO0 9NrTzF5oqWO2ltLFLW9Ixe6P3H2qEAmKGrwjQyjATE51Cz8Y6UQXBOLN52druZcYiDGw/oVMZXz Pg3+Q/H2ESXagwMbcBtrpRSiJ4vYWKY5mzm0mUIFTPvj5oxvwwFpJRe0K2Va423JHvakifrBigg oH7aUiFWkG8mXt+XHtXoSi/h9uMPnv5qxGm5jU/ZPXkrdJ9s6tqmQtsc2Ax7x446SMj/sjHToxf VPWKHUdORVZP1dDxY=",
+            "mime-version": "1.0",
+            "references": "<47c915f3-c9de-d856-417e-b1d38d5c9013@gmail.com>",
+            "in-reply-to": "<47c915f3-c9de-d856-417e-b1d38d5c9013@gmail.com>",
+            "x-gm-features": "Aa3M54rYiOwWG5EAgso-Pqa6iZiuX3zl7TQTrCdE-tUQ7OV-D3vcIuWTDE3ZgMI",
+            "message-id": "<CAPoG-+V3osQLHRzGdMxiCQ9yX=iyta-7mUxpEePY3aPkqoL-NQ@mail.gmail.com>",
+            "content-type": "multipart/alternative; boundary=\"000000000000b3388606634a4bc4\""
+          },
+          "attributes": {
+            "uid": 3923
+          },
+          "from": "Raghav Sihag <raghav.25076@ce.du.ac.in>",
+          "date": "Wed, 23 Dec 2026 15:39:57 +0530",
+          "subject": "Re: 3 things hurting Self Test Business on Google",
+          "to": "rgvsihag@gmail.com"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Email Trigger (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e9bdb6ad-2681-4323-bfe1-729d8730d7bd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a0307f2264859f1dca65135364d94fc508d8475f0a0ad5030ad03b5d62a8e726"
+  },
+  "nodeGroups": [],
+  "id": "2t2gOiRluRouUtWo",
+  "tags": []
+}

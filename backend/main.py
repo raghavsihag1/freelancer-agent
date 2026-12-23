@@ -16,6 +16,8 @@ from audit import audit_website
 
 from replies import classify_reply, draft_reply_response
 
+import re
+
 app = FastAPI(title="Freelancer Agent API")
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -437,3 +439,26 @@ def list_replies():
     ).fetchall()
     conn.close()
     return [dict(row) for row in rows]
+
+
+class InboundReply(BaseModel):
+    email: str
+    body: str
+
+
+
+
+@app.post("/replies/inbound")
+def inbound_reply(reply: InboundReply):
+    match = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", reply.email)
+    email = match.group(0).lower() if match else reply.email.lower()
+    conn = get_connection()
+    lead = conn.execute(
+        "SELECT * FROM leads WHERE lower(email) = ?", (email,)
+    ).fetchone()
+    if lead is None:
+        conn.close()
+        return {"matched": False, "email": email}
+    conn.close()
+    result = record_reply(lead["id"], ReplyCreate(body=reply.body))
+    return {"matched": True, **result}
