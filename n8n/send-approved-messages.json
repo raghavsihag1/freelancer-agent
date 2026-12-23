@@ -29,17 +29,42 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "=http://127.0.0.1:8000/messages/{{ $json.id }}/mark-sent",
+        "url": "=http://127.0.0.1:8000/messages/{{ $('HTTP Request').item.json.id }}/mark-sent",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        448,
+        672,
         0
       ],
       "id": "d40c61a8-ab76-4b87-a839-0fa17e8bc0ba",
       "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "fromEmail": "rgvsihag@gmail.com",
+        "toEmail": "={{ $json.lead_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "ea208d5e-9f95-40a0-84d9-ebc15bc0764f",
+      "name": "Send an Email",
+      "webhookId": "66d8fc7e-db9a-4a6d-82da-529e09d7c96b",
+      "credentials": {
+        "smtp": {
+          "id": "PSUWex6NAzBxEnA4",
+          "name": "SMTP account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -59,6 +84,17 @@
       "main": [
         [
           {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send an Email": {
+      "main": [
+        [
+          {
             "node": "HTTP Request1",
             "type": "main",
             "index": 0
@@ -72,8 +108,9 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "8d5fcb43-c667-4a6d-868a-f1b9ac0fd364",
+  "versionId": "8329f19f-1044-4be2-8e83-569d74859e27",
   "meta": {
+    "templateCredsSetupCompleted": true,
     "instanceId": "a0307f2264859f1dca65135364d94fc508d8475f0a0ad5030ad03b5d62a8e726"
   },
   "nodeGroups": [],
