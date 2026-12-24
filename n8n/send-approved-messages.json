@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "url": "http://127.0.0.1:8000/messages?status=approved",
+        "url": "http://127.0.0.1:8000/messages/ready-to-send",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -68,7 +68,7 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.4,
       "position": [
-        112,
+        48,
         0
       ],
       "id": "d8cf61ae-741e-4d23-be64-a7f4dabf91d7",
@@ -98,6 +98,17 @@
           }
         ]
       ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -105,7 +116,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "4078c375-ecf4-4a03-a9ac-f3a57ec5dcc0",
+  "versionId": "7885a22a-bafb-4858-9435-d4bb7a3c635b",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "a0307f2264859f1dca65135364d94fc508d8475f0a0ad5030ad03b5d62a8e726"

@@ -17,6 +17,28 @@ from audit import audit_website
 from replies import classify_reply, draft_reply_response
 
 import re
+import os
+def daily_send_limit() -> int:
+    try:
+        return max(0, int(os.getenv("DAILY_SEND_LIMIT", "20")))
+    except ValueError:
+        return 20
+
+
+def sent_today_count(conn) -> int:
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS count
+        FROM messages
+        WHERE status = 'sent'
+          AND date(
+                COALESCE(sent_at, updated_at),
+                '+5 hours',
+                '+30 minutes'
+              ) = date('now', '+5 hours', '+30 minutes')
+        """
+    ).fetchone()
+    return row["count"]
 
 app = FastAPI(title="Freelancer Agent API")
 from fastapi.middleware.cors import CORSMiddleware
@@ -252,6 +274,60 @@ def list_messages(status: str = "pending_approval"):
     conn.close()
     return [dict(row) for row in rows]
 
+@app.get("/messages/send-cap-status")
+def send_cap_status():
+    conn = get_connection()
+    limit = daily_send_limit()
+    sent_today = sent_today_count(conn)
+    approved_waiting = conn.execute(
+        """
+        SELECT COUNT(*) AS count
+        FROM messages
+        JOIN leads ON leads.id = messages.lead_id
+        WHERE messages.status = 'approved'
+          AND leads.archived_at IS NULL
+          AND leads.stage NOT IN ('opted_out', 'lost')
+          AND leads.email IS NOT NULL
+          AND TRIM(leads.email) != ''
+        """
+    ).fetchone()["count"]
+    conn.close()
+
+    return {
+        "daily_send_limit": limit,
+        "sent_today": sent_today,
+        "remaining_today": max(limit - sent_today, 0),
+        "approved_waiting": approved_waiting,
+        "timezone": "Asia/Kolkata",
+    }
+
+
+@app.get("/messages/ready-to-send")
+def ready_to_send():
+    conn = get_connection()
+    remaining = max(daily_send_limit() - sent_today_count(conn), 0)
+
+    if remaining == 0:
+        conn.close()
+        return []
+
+    rows = conn.execute(
+        """
+        SELECT messages.*, leads.business_name, leads.email AS lead_email
+        FROM messages
+        JOIN leads ON leads.id = messages.lead_id
+        WHERE messages.status = 'approved'
+          AND leads.archived_at IS NULL
+          AND leads.stage NOT IN ('opted_out', 'lost')
+          AND leads.email IS NOT NULL
+          AND TRIM(leads.email) != ''
+        ORDER BY messages.updated_at ASC, messages.id ASC
+        LIMIT ?
+        """,
+        (remaining,),
+    ).fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
 
 @app.post("/messages/{message_id}/approve")
 def approve_message(message_id: int):
@@ -441,17 +517,37 @@ def mark_sent(message_id: int):
             detail=f"Only approved messages can be sent. This one is {message['status']}.",
         )
     conn.execute(
-        "UPDATE messages SET status = 'sent', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-        (message_id,),
+         """
+        UPDATE messages
+        SET status = 'sent',
+            sent_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        """,
+    (message_id,),
     )
     conn.execute(
-        "UPDATE leads SET stage = 'contacted', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-        (message["lead_id"],),
+        """
+        UPDATE leads
+        SET stage = 'contacted',
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        AND archived_at IS NULL
+        AND stage NOT IN ('opted_out', 'lost')
+        """,
+    (message["lead_id"],),
     )
+    lead = conn.execute(
+        "SELECT stage FROM leads WHERE id = ?",
+        (message["lead_id"],),
+    ).fetchone()
     conn.commit()
     conn.close()
-    return {"message_id": message_id, "status": "sent", "lead_stage": "contacted"}
-
+    return {
+        "message_id": message_id,
+        "status": "sent",
+        "lead_stage": lead["stage"] if lead else None,
+    }
 
 class MessageEdit(BaseModel):
     subject: str
@@ -588,3 +684,5 @@ def inbound_reply(reply: InboundReply):
     conn.close()
     result = record_reply(lead["id"], ReplyCreate(body=reply.body))
     return {"matched": True, **result}
+
+

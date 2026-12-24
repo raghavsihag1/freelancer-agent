@@ -61,13 +61,20 @@ def init_db():
     )
     """
 )
-    columns = [
-    row[1]
-    for row in conn.execute("PRAGMA table_info(leads)").fetchall()
-]
-    if "archived_at" not in columns:
-        conn.execute("ALTER TABLE leads ADD COLUMN archived_at TEXT")
+    lead_columns = [
+        row[1]
+        for row in conn.execute("PRAGMA table_info(leads)").fetchall()
+    ]
+    if "archived_at" not in lead_columns:
+         conn.execute("ALTER TABLE leads ADD COLUMN archived_at TEXT")
 
-        conn.commit()
+    message_columns = [
+        row[1]
+        for row in conn.execute("PRAGMA table_info(messages)").fetchall()
+    ]
+    if "sent_at" not in message_columns:
+        conn.execute("ALTER TABLE messages ADD COLUMN sent_at TEXT")
+
+    conn.commit()
 
     conn.close()
