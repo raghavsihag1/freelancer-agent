@@ -143,6 +143,30 @@ export default function Home() {
     load();
   }
 
+  async function archiveLead(lead: Lead) {
+  const confirmed = window.confirm(
+    `Archive ${lead.business_name}? It will disappear from the pipeline, and any pending or approved messages for it will be cancelled.`
+  );
+  if (!confirmed) return;
+
+  setError("");
+
+  try {
+    const res = await fetch(`${API}/leads/${lead.id}/archive`, {
+      method: "POST",
+    });
+    const data = await res.json().catch(() => null);
+
+    if (!res.ok) {
+      setError(data?.detail || "Could not archive this lead.");
+      return;
+    }
+
+    await load();
+  } catch {
+    setError("Cannot reach backend. Is Uvicorn running on port 8000?");
+  }
+}
   return (
     <main className="mx-auto max-w-4xl p-8">
       <h1 className="text-3xl font-bold">Freelancer Agent</h1>
@@ -323,7 +347,15 @@ export default function Home() {
                   >
                     Draft
                   </button>
+
+                  <button
+                    onClick={() => archiveLead(l)}
+                    className="ml-2 text-red-600 hover:underline"
+                  >
+                    Archive
+                  </button>
                 </td>
+
               </tr>
             ))}
           </tbody>

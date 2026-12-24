@@ -35,6 +35,8 @@ def init_db():
         )
     """)
     conn.commit()
+
+    
     conn.execute("""
     CREATE TABLE IF NOT EXISTS messages (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -59,4 +61,13 @@ def init_db():
     )
     """
 )
+    columns = [
+    row[1]
+    for row in conn.execute("PRAGMA table_info(leads)").fetchall()
+]
+    if "archived_at" not in columns:
+        conn.execute("ALTER TABLE leads ADD COLUMN archived_at TEXT")
+
+        conn.commit()
+
     conn.close()

@@ -64,19 +64,107 @@ def create_lead(lead: LeadCreate):
 
 
 @app.get("/leads")
-def list_leads(stage: Optional[str] = None):
-    conn = get_connection()
+def list_leads(stage: Optional[str] = None, include_archived: bool = False):
+    if stage is not None and stage not in STAGES:
+        raise HTTPException(status_code=400, detail=f"Unknown stage: {stage}")
+
+    conditions = []
+    params = []
+
+    if not include_archived:
+        conditions.append("archived_at IS NULL")
     if stage is not None:
-        if stage not in STAGES:
-            conn.close()
-            raise HTTPException(status_code=400, detail=f"Unknown stage: {stage}")
-        rows = conn.execute(
-            "SELECT * FROM leads WHERE stage = ? ORDER BY id DESC", (stage,)
-        ).fetchall()
-    else:
-        rows = conn.execute("SELECT * FROM leads ORDER BY id DESC").fetchall()
+        conditions.append("stage = ?")
+        params.append(stage)
+
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+
+    conn = get_connection()
+    rows = conn.execute(
+        f"SELECT * FROM leads {where} ORDER BY id DESC", params
+    ).fetchall()
     conn.close()
     return [dict(row) for row in rows]
+
+@app.post("/leads/{lead_id}/archive")
+def archive_lead(lead_id: int):
+    conn = get_connection()
+    lead = conn.execute(
+        "SELECT * FROM leads WHERE id = ?", (lead_id,)
+    ).fetchone()
+
+    if lead is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    if lead["archived_at"] is not None:
+        conn.close()
+        return {
+            "lead_id": lead_id,
+            "archived": True,
+            "already_archived": True,
+            "cancelled_messages": 0,
+        }
+
+    cursor = conn.execute(
+        """
+        UPDATE messages
+        SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
+        WHERE lead_id = ?
+          AND status IN ('pending_approval', 'approved')
+        """,
+        (lead_id,),
+    )
+    cancelled_messages = cursor.rowcount
+
+    conn.execute(
+        """
+        UPDATE leads
+        SET archived_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        """,
+        (lead_id,),
+    )
+    conn.commit()
+    conn.close()
+
+    return {
+        "lead_id": lead_id,
+        "archived": True,
+        "already_archived": False,
+        "cancelled_messages": cancelled_messages,
+    }
+
+
+@app.post("/leads/{lead_id}/restore")
+def restore_lead(lead_id: int):
+    conn = get_connection()
+    lead = conn.execute(
+        "SELECT * FROM leads WHERE id = ?", (lead_id,)
+    ).fetchone()
+
+    if lead is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    if lead["archived_at"] is None:
+        conn.close()
+        return {"lead_id": lead_id, "archived": False, "already_active": True}
+
+    conn.execute(
+        """
+        UPDATE leads
+        SET archived_at = NULL,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        """,
+        (lead_id,),
+    )
+    conn.commit()
+    conn.close()
+
+    return {"lead_id": lead_id, "archived": False, "already_active": False}
 
 @app.post("/leads/{lead_id}/audit")
 def audit_lead(lead_id: int):
@@ -86,6 +174,13 @@ def audit_lead(lead_id: int):
         conn.close()
         raise HTTPException(status_code=404, detail="Lead not found")
 
+    if lead["archived_at"] is not None:
+        conn.close()
+        raise HTTPException(
+        status_code=400,
+        detail="Lead is archived. Restore it before auditing.",
+    )
+    
     result = audit_website(lead["website"])
 
     keep_stage = lead["stage"] in ("opted_out", "lost", "contacted", "replied")
@@ -109,6 +204,13 @@ def create_draft(lead_id: int):
         conn.close()
         raise HTTPException(status_code=404, detail="Lead not found")
 
+    if lead["archived_at"] is not None:
+        conn.close()
+        raise HTTPException(
+        status_code=400,
+        detail="Lead is archived. Restore it before drafting outreach.",
+    )
+    
     if lead["stage"] in ("opted_out", "lost"):
         conn.close()
         raise HTTPException(
@@ -177,8 +279,16 @@ def _set_message_status(message_id, new_status):
         )
     if new_status == "approved":
         lead = conn.execute(
-            "SELECT stage FROM leads WHERE id = ?", (message["lead_id"],)
+            "SELECT stage, archived_at FROM leads WHERE id = ?",
+            (message["lead_id"],),
         ).fetchone()
+
+        if lead and lead["archived_at"] is not None:
+            conn.close()
+            raise HTTPException(
+            status_code=400,
+            detail="Lead is archived. Cannot approve outreach.",
+    )
         if lead and lead["stage"] in ("opted_out", "lost"):
             conn.close()
             raise HTTPException(
@@ -260,7 +370,7 @@ async def import_leads(file: UploadFile = File(...)):
 def generate_followups():
     conn = get_connection()
     leads = conn.execute(
-        "SELECT * FROM leads WHERE stage = 'contacted'"
+        "SELECT * FROM leads WHERE stage = 'contacted' AND archived_at IS NULL"
     ).fetchall()
 
     created = []
