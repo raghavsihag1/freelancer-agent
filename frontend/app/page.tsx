@@ -294,22 +294,26 @@ export default function Home() {
         ))}
       </div>
 
-      <h2 className="mt-12 text-xl font-semibold">
-        Replies ({replies.length})
-      </h2>
-      {replies.length === 0 && (
-        <p className="mt-2 text-gray-500">No replies yet.</p>
-      )}
-      <div className="mt-4 space-y-3">
-        {replies.map((r) => (
-          <article key={r.id} className="rounded border p-3">
-            <p className="text-sm text-gray-500">
-              {r.business_name} · intent: <strong>{r.intent}</strong>
-            </p>
-            <p className="mt-1 text-sm">{r.body}</p>
-          </article>
-        ))}
-      </div>
+     <details className="mt-12">
+  <summary className="cursor-pointer text-xl font-semibold">
+    Replies ({replies.length})
+  </summary>
+
+  {replies.length === 0 && (
+    <p className="mt-2 text-gray-500">No replies yet.</p>
+  )}
+
+  <div className="mt-4 space-y-3">
+    {replies.map((r) => (
+      <article key={r.id} className="rounded border p-3">
+        <p className="text-sm text-gray-500">
+          {r.business_name} · intent: <strong>{r.intent}</strong>
+        </p>
+        <p className="mt-1 text-sm">{r.body}</p>
+      </article>
+    ))}
+  </div>
+</details>
 
       <h2 className="mt-12 text-xl font-semibold">
         Pipeline ({leads.length})
