@@ -36,6 +36,9 @@ export default function Home() {
   const [edits, setEdits] = useState<
     Record<number, { subject: string; body: string }>
   >({});
+  const [rejectionReasons, setRejectionReasons] = useState<
+  Record<number, string>
+  >({});
   const [form, setForm] = useState({
     business_name: "",
     segment: "",
@@ -81,13 +84,34 @@ export default function Home() {
   }
 
   async function act(id: number, action: "approve" | "reject") {
-    setError("");
-    const res = await fetch(`${API}/messages/${id}/${action}`, {
-      method: "POST",
+  setError("");
+
+  const res = await fetch(`${API}/messages/${id}/${action}`, {
+    method: "POST",
+    headers:
+      action === "reject"
+        ? { "Content-Type": "application/json" }
+        : undefined,
+    body:
+      action === "reject"
+        ? JSON.stringify({
+            reason: rejectionReasons[id]?.trim() || null,
+          })
+        : undefined,
+  });
+
+  const ok = await checkError(res, action);
+
+  if (ok && action === "reject") {
+    setRejectionReasons((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
     });
-    await checkError(res, action);
-    load();
   }
+
+  load();
+}
 
   async function saveEdit(m: Message) {
     setError("");
@@ -271,6 +295,18 @@ export default function Home() {
               }
               rows={10}
               className="mt-2 w-full rounded border p-2 text-sm"
+            />
+            <input
+              value={rejectionReasons[m.id] ?? ""}
+              onChange={(e) =>
+                setRejectionReasons({
+                  ...rejectionReasons,
+                  [m.id]: e.target.value,
+                  })
+                }
+              maxLength={500}
+              placeholder="Why reject this draft? Example: too generic, wrong tone, weak opening"
+              className="mt-3 w-full rounded border p-2 text-sm"
             />
             <div className="mt-4 flex gap-3">
               <button
