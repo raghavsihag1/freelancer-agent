@@ -62,6 +62,9 @@ class LeadCreate(BaseModel):
     phone: Optional[str] = None
     source: Optional[str] = None
 
+class RejectMessage(BaseModel):
+    reason: Optional[str] = None
+
 
 @app.get("/health")
 def health():
@@ -335,11 +338,26 @@ def approve_message(message_id: int):
 
 
 @app.post("/messages/{message_id}/reject")
-def reject_message(message_id: int):
-    return _set_message_status(message_id, "rejected")
+def reject_message(
+    message_id: int,
+    payload: Optional[RejectMessage] = None,
+):
+    reason = payload.reason.strip() if payload and payload.reason else None
+
+    if reason and len(reason) > 500:
+        raise HTTPException(
+            status_code=400,
+            detail="Rejection reason must be 500 characters or fewer.",
+        )
+
+    return _set_message_status(
+        message_id,
+        "rejected",
+        rejection_reason=reason,
+    )
 
 
-def _set_message_status(message_id, new_status):
+def _set_message_status(message_id, new_status, rejection_reason=None):
     conn = get_connection()
     message = conn.execute(
         "SELECT * FROM messages WHERE id = ?", (message_id,)
@@ -372,12 +390,25 @@ def _set_message_status(message_id, new_status):
                 detail=f"Lead is {lead['stage']}. Cannot approve outreach.",
             )
     conn.execute(
-        "UPDATE messages SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-        (new_status, message_id),
+        """
+        UPDATE messages
+        SET status = ?,
+            rejection_reason = CASE
+                WHEN ? = 'rejected' THEN ?
+                ELSE rejection_reason
+            END,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        """,
+    (new_status, new_status, rejection_reason, message_id),
     )
     conn.commit()
     conn.close()
-    return {"message_id": message_id, "status": new_status}
+    return {
+        "message_id": message_id,
+        "status": new_status,
+        "rejection_reason": rejection_reason,
+    }
 
 @app.post("/leads/import")
 async def import_leads(file: UploadFile = File(...)):
