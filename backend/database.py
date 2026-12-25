@@ -31,7 +31,9 @@ def init_db():
             audit_notes TEXT,
             source TEXT,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            sent_at TEXT,
+            rejection_reason TEXT
         )
     """)
     conn.commit()
@@ -66,7 +68,7 @@ def init_db():
         for row in conn.execute("PRAGMA table_info(leads)").fetchall()
     ]
     if "archived_at" not in lead_columns:
-         conn.execute("ALTER TABLE leads ADD COLUMN archived_at TEXT")
+        conn.execute("ALTER TABLE leads ADD COLUMN archived_at TEXT")
 
     message_columns = [
         row[1]
@@ -74,6 +76,10 @@ def init_db():
     ]
     if "sent_at" not in message_columns:
         conn.execute("ALTER TABLE messages ADD COLUMN sent_at TEXT")
+    if "rejection_reason" not in message_columns:
+        conn.execute(
+        "ALTER TABLE messages ADD COLUMN rejection_reason TEXT"
+    )   
 
     conn.commit()
 
