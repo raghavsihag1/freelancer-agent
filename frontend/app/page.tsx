@@ -175,6 +175,23 @@ export default function Home() {
     setError("Cannot reach backend. Is Uvicorn running on port 8000?");
   }
 }
+
+  async function restoreLead(lead: Lead) {
+  setError("");
+
+  try {
+    const res = await fetch(`${API}/leads/${lead.id}/restore`, {
+      method: "POST",
+    });
+
+    if (await checkError(res, "restore")) {
+      await load();
+    }
+  } catch {
+    setError("Cannot reach backend. Is Uvicorn running on port 8000?");
+  }
+}
+
   return (
     <main className="mx-auto max-w-4xl p-8">
       <h1 className="text-3xl font-bold">Freelancer Agent</h1>
@@ -389,6 +406,12 @@ export default function Home() {
           <p className="mt-1 text-sm text-gray-500">
             Stage: {lead.stage} · Archived: {lead.archived_at}
           </p>
+          <button
+            onClick={() => restoreLead(lead)}
+            className="mt-3 rounded border px-2 py-1 text-sm"
+          >
+            Restore
+          </button>
         </article>
       ))}
     </div>
