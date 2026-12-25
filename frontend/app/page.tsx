@@ -22,12 +22,14 @@ type Lead = {
   city: string | null;
   stage: string;
   audit_score: number | null;
+  archived_at: string | null;
 };
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [approved, setApproved] = useState<Message[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [archivedLeads, setArchivedLeads] = useState<Lead[]>([]);
   const [replies, setReplies] = useState<any[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -44,16 +46,22 @@ export default function Home() {
 
   async function load() {
     try {
-      const [m, a, l, r] = await Promise.all([
+      const [m, a, l, r, archived] = await Promise.all([
         fetch(`${API}/messages?status=pending_approval`),
         fetch(`${API}/messages?status=approved`),
         fetch(`${API}/leads`),
         fetch(`${API}/replies`),
+        fetch(`${API}/leads?include_archived=true`),
       ]);
       setMessages(await m.json());
       setApproved(await a.json());
       setLeads(await l.json());
       setReplies(await r.json());
+
+      const allLeads: Lead[] = await archived.json();
+      setArchivedLeads(
+        allLeads.filter((lead) => lead.archived_at !== null)
+      );
     } catch {
       setError("Cannot reach backend. Is Uvicorn running on port 8000?");
     }
@@ -365,6 +373,26 @@ export default function Home() {
           </tbody>
         </table>
       </div>
-    </main>
+      <details className="mt-12">
+        <summary className="cursor-pointer text-xl font-semibold">
+          Archived leads ({archivedLeads.length})
+        </summary>
+
+        {archivedLeads.length === 0 && (
+          <p className="mt-2 text-gray-500">No archived leads.</p>
+        )}
+
+     <div className="mt-4 space-y-3">
+      {archivedLeads.map((lead) => (
+        <article key={lead.id} className="rounded border p-3">
+          <p className="font-medium">{lead.business_name}</p>
+          <p className="mt-1 text-sm text-gray-500">
+            Stage: {lead.stage} · Archived: {lead.archived_at}
+          </p>
+        </article>
+      ))}
+    </div>
+    </details>
+  </main>
   );
 }
