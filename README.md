@@ -113,13 +113,13 @@ The lead stage is updated and, where appropriate, a response draft is created fo
 
 ### Automated tests
 
-The backend includes 12 `unittest` tests covering SSRF protection, redirect validation, response-size limits, daily send-cap parsing, send-cap enforcement, and excluded lead states.
+The backend includes 14 `unittest` tests covering SSRF protection, redirect validation, response-size limits, daily send-cap parsing, send-cap enforcement, and excluded lead states.
 
 Run them with:
 
 ```bash
 cd backend
-python3 -m unittest -v test_audit test_send_cap
+python3 -m unittest -v test_audit test_send_cap test_replies
 
 ## Local setup
 
@@ -234,7 +234,7 @@ Built and verified locally:
 - [x] Backend environment example
 - [x] Fictional demo-data seed
 - [x] Metrics endpoint
-- [x] 12 automated backend tests
+- [x] 14 automated backend tests
 - [x] n8n scheduling for sending, follow-ups, and reply checking
 
 The complete loop has been tested with test data: lead creation, audit, draft generation, approval, sending, reply matching, classification, and response-draft creation.
