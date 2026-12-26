@@ -41,7 +41,36 @@ def sent_today_count(conn) -> int:
     return row["count"]
 
 app = FastAPI(title="Freelancer Agent API")
+
+import secrets
+
+from fastapi import Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+
+@app.middleware("http")
+async def require_api_key(request: Request, call_next):
+    configured_key = os.getenv("FREELANCER_API_KEY", "").strip()
+
+    # Local development remains usable until a key is configured.
+    # Deployment must set FREELANCER_API_KEY.
+    if (
+        not configured_key
+        or request.method == "OPTIONS"
+        or request.url.path == "/health"
+    ):
+        return await call_next(request)
+
+    supplied_key = request.headers.get("x-api-key", "")
+    if not secrets.compare_digest(supplied_key, configured_key):
+        return JSONResponse(
+            status_code=401,
+            content={"detail": "Invalid or missing API key"},
+        )
+
+    return await call_next(request)
+
 
 app.add_middleware(
     CORSMiddleware,
