@@ -687,6 +687,7 @@ def list_replies():
         SELECT replies.*, leads.business_name
         FROM replies
         JOIN leads ON leads.id = replies.lead_id
+        WHERE leads.archived_at IS NULL
         ORDER BY replies.id DESC
         """
     ).fetchall()
@@ -757,10 +758,12 @@ def metrics():
 
     replies_by_intent = grouped_counts(
         """
-        SELECT intent, COUNT(*)
+        SELECT replies.intent, COUNT(*)
         FROM replies
-        GROUP BY intent
-        ORDER BY intent
+        JOIN leads ON leads.id = replies.lead_id
+        WHERE leads.archived_at IS NULL
+        GROUP BY replies.intent
+        ORDER BY replies.intent
         """
     )
 
