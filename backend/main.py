@@ -717,3 +717,93 @@ def inbound_reply(reply: InboundReply):
     return {"matched": True, **result}
 
 
+
+@app.get("/metrics")
+def metrics():
+    conn = get_connection()
+
+    def grouped_counts(query):
+        return {
+            row[0]: row[1]
+            for row in conn.execute(query).fetchall()
+        }
+
+    active_leads = conn.execute(
+        "SELECT COUNT(*) FROM leads WHERE archived_at IS NULL"
+    ).fetchone()[0]
+
+    archived_leads = conn.execute(
+        "SELECT COUNT(*) FROM leads WHERE archived_at IS NOT NULL"
+    ).fetchone()[0]
+
+    leads_by_stage = grouped_counts(
+        """
+        SELECT stage, COUNT(*)
+        FROM leads
+        WHERE archived_at IS NULL
+        GROUP BY stage
+        ORDER BY stage
+        """
+    )
+
+    messages_by_status = grouped_counts(
+        """
+        SELECT status, COUNT(*)
+        FROM messages
+        GROUP BY status
+        ORDER BY status
+        """
+    )
+
+    replies_by_intent = grouped_counts(
+        """
+        SELECT intent, COUNT(*)
+        FROM replies
+        GROUP BY intent
+        ORDER BY intent
+        """
+    )
+
+    audit_row = conn.execute(
+        """
+        SELECT COUNT(audit_score), AVG(audit_score)
+        FROM leads
+        WHERE archived_at IS NULL
+        """
+    ).fetchone()
+
+    limit = daily_send_limit()
+    sent_today = sent_today_count(conn)
+
+    conn.close()
+
+    return {
+        "leads": {
+            "active": active_leads,
+            "archived": archived_leads,
+            "by_stage": leads_by_stage,
+        },
+        "messages": {
+            "by_status": messages_by_status,
+        },
+        "replies": {
+            "total": sum(replies_by_intent.values()),
+            "by_intent": replies_by_intent,
+        },
+        "audits": {
+            "completed": audit_row[0],
+            "average_score": (
+                round(audit_row[1], 1)
+                if audit_row[1] is not None
+                else None
+            ),
+        },
+        "send_cap": {
+            "daily_limit": limit,
+            "sent_today": sent_today,
+            "remaining_today": max(limit - sent_today, 0),
+            "timezone": "Asia/Kolkata",
+        },
+    }
+
+
