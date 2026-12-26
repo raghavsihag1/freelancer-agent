@@ -4,7 +4,16 @@
     {
       "parameters": {
         "url": "http://127.0.0.1:8000/messages/ready-to-send",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.FREELANCER_API_KEY }}"
+            }
+          ]
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -19,7 +28,16 @@
       "parameters": {
         "method": "POST",
         "url": "=http://127.0.0.1:8000/messages/{{ $('HTTP Request').item.json.id }}/mark-sent",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.FREELANCER_API_KEY }}"
+            }
+          ]
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,

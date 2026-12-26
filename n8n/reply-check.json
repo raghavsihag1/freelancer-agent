@@ -37,7 +37,16 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.FREELANCER_API_KEY }}"
+            }
+          ]
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -53,8 +62,8 @@
     "Email Trigger (IMAP)": [
       {
         "json": {
-          "textHtml": "<div dir=\"ltr\">how much do you charge?</div><br><div class=\"gmail_quote gmail_quote_container\"><div dir=\"ltr\" class=\"gmail_attr\">On Wed, Dec 23, 2026 at 3:11 PM &lt;<a href=\"mailto:rgvsihag@gmail.com\">rgvsihag@gmail.com</a>&gt; wrote:<br></div><blockquote class=\"gmail_quote\" style=\"margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex\">Hello,<br>\r\n<br>\r\nI reviewed the website of Self Test Business and found a few issues that are likely costing you customers from Google:<br>\r\n- Missing or weak meta description. Google guesses what to show.<br>\r\n- No H1 heading on homepage.<br>\r\n- No sitemap.xml. Google may miss pages.<br>\r\n<br>\r\nI help businesses fix exactly this: a fast website with proper SEO, so<br>\r\ncustomers searching on Google actually find you. I recently took a clinic<br>\r\nwebsite from weak scores to 90+ SEO across all its pages.<br>\r\n<br>\r\nWould you like a free detailed audit of your online presence? No charge,<br>\r\nno obligation. If it makes sense, we can discuss next steps on a short call.<br>\r\n<br>\r\nBest regards,<br>\r\nRaghav Sihag<br>\r\n<br>\r\n<br>\r\n---<br>\r\nThis email was sent automatically with n8n<br>\r\n<a href=\"https://n8n.io\" rel=\"noreferrer\" target=\"_blank\">https://n8n.io</a><br>\r\n</blockquote></div>\r\n",
-          "textPlain": "how much do you charge?\r\n\r\nOn Wed, Dec 23, 2026 at 3:11 PM <rgvsihag@gmail.com> wrote:\r\n\r\n> Hello,\r\n>\r\n> I reviewed the website of Self Test Business and found a few issues that\r\n> are likely costing you customers from Google:\r\n> - Missing or weak meta description. Google guesses what to show.\r\n> - No H1 heading on homepage.\r\n> - No sitemap.xml. Google may miss pages.\r\n>\r\n> I help businesses fix exactly this: a fast website with proper SEO, so\r\n> customers searching on Google actually find you. I recently took a clinic\r\n> website from weak scores to 90+ SEO across all its pages.\r\n>\r\n> Would you like a free detailed audit of your online presence? No charge,\r\n> no obligation. If it makes sense, we can discuss next steps on a short\r\n> call.\r\n>\r\n> Best regards,\r\n> Raghav Sihag\r\n>\r\n>\r\n> ---\r\n> This email was sent automatically with n8n\r\n> https://n8n.io\r\n>\r\n",
+          "textHtml": "<div dir=\"ltr\">how much do you charge?</div><br><div class=\"gmail_quote gmail_quote_container\"><div dir=\"ltr\" class=\"gmail_attr\">On Wed, Dec 23, 2026 at 3:11\u202fPM &lt;<a href=\"mailto:rgvsihag@gmail.com\">rgvsihag@gmail.com</a>&gt; wrote:<br></div><blockquote class=\"gmail_quote\" style=\"margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex\">Hello,<br>\r\n<br>\r\nI reviewed the website of Self Test Business and found a few issues that are likely costing you customers from Google:<br>\r\n- Missing or weak meta description. Google guesses what to show.<br>\r\n- No H1 heading on homepage.<br>\r\n- No sitemap.xml. Google may miss pages.<br>\r\n<br>\r\nI help businesses fix exactly this: a fast website with proper SEO, so<br>\r\ncustomers searching on Google actually find you. I recently took a clinic<br>\r\nwebsite from weak scores to 90+ SEO across all its pages.<br>\r\n<br>\r\nWould you like a free detailed audit of your online presence? No charge,<br>\r\nno obligation. If it makes sense, we can discuss next steps on a short call.<br>\r\n<br>\r\nBest regards,<br>\r\nRaghav Sihag<br>\r\n<br>\r\n<br>\r\n---<br>\r\nThis email was sent automatically with n8n<br>\r\n<a href=\"https://n8n.io\" rel=\"noreferrer\" target=\"_blank\">https://n8n.io</a><br>\r\n</blockquote></div>\r\n",
+          "textPlain": "how much do you charge?\r\n\r\nOn Wed, Dec 23, 2026 at 3:11\u202fPM <rgvsihag@gmail.com> wrote:\r\n\r\n> Hello,\r\n>\r\n> I reviewed the website of Self Test Business and found a few issues that\r\n> are likely costing you customers from Google:\r\n> - Missing or weak meta description. Google guesses what to show.\r\n> - No H1 heading on homepage.\r\n> - No sitemap.xml. Google may miss pages.\r\n>\r\n> I help businesses fix exactly this: a fast website with proper SEO, so\r\n> customers searching on Google actually find you. I recently took a clinic\r\n> website from weak scores to 90+ SEO across all its pages.\r\n>\r\n> Would you like a free detailed audit of your online presence? No charge,\r\n> no obligation. If it makes sense, we can discuss next steps on a short\r\n> call.\r\n>\r\n> Best regards,\r\n> Raghav Sihag\r\n>\r\n>\r\n> ---\r\n> This email was sent automatically with n8n\r\n> https://n8n.io\r\n>\r\n",
           "metadata": {
             "delivered-to": "rgvsihag@gmail.com",
             "received": "by 2002:a05:6021:2317:b0:7f7:2b90:eed2 with SMTP id wj23csp844691wdb; Wed, 23 Dec 2026 02:10:10 -0800 (PST)",
