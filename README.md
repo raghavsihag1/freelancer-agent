@@ -55,8 +55,9 @@ Business logic lives in Python. n8n calls backend endpoints; it does not decide 
 - Pipeline stages: `new`, `audited`, `contacted`, `replied`, `call_booked`, `proposal_sent`, `paid`, and `delivered`
 - Manual lead creation through the dashboard
 - CSV import with deduplication
-- Archive and restore support in the backend
-- Archived leads are hidden from the default pipeline
+- Archive and restore actions in the dashboard
+- Archived leads are hidden from the default pipeline and shown in a separate collapsible section
+- Replies are also shown in a collapsible dashboard section
 
 ### Website audit
 
@@ -79,7 +80,10 @@ Each check produces a human-readable finding, and the website receives a score o
 - Drafts can be edited before approval
 - Approval can be cancelled before sending
 - Rejected drafts are not sent
+- An optional rejection reason can be recorded from the dashboard
 - No message is sent autonomously in v1
+
+Rejection reasons are currently captured for future improvement; the agent does not yet learn from them automatically.
 
 ### Follow-ups
 
@@ -100,17 +104,22 @@ Incoming replies are matched to leads and classified as:
 
 The lead stage is updated and, where appropriate, a response draft is created for human approval.
 
-## Safety controls
+### Metrics and demo data
 
-Outreach automation can cause harm when it is careless, so safety rules are part of the backend rather than dashboard-only checks.
+- `GET /metrics` reports active and archived leads, pipeline stages, message statuses, reply intents, audit scores, and daily send-cap usage
+- The dashboard displays the main metrics as summary cards
+- `backend/seed_demo.py` creates four clearly fictional demo leads for local testing and screenshots
+- The demo seed creates no approved messages, so demo data cannot be sent by n8n
 
-- **Human approval:** nothing sends without approval in v1.
-- **Opt-out enforcement:** opted-out leads cannot receive new drafts, approvals, follow-ups, or sends.
-- **Closed-lead protection:** lost and archived leads are excluded from outreach paths.
-- **Daily send cap:** the default limit is 20 messages per Asia/Kolkata day. It can be changed with `DAILY_SEND_LIMIT`; setting it to `0` pauses sending.
-- **Ready-to-send queue:** n8n receives only approved messages that pass the send-cap and lead-status checks.
-- **SSRF protection:** the audit engine fetches only public HTTP/HTTPS addresses. It validates resolved IP addresses and checks every redirect target before following it.
-- **Redirect limit:** website fetching stops after five redirects.
+### Automated tests
+
+The backend includes 12 `unittest` tests covering SSRF protection, redirect validation, response-size limits, daily send-cap parsing, send-cap enforcement, and excluded lead states.
+
+Run them with:
+
+```bash
+cd backend
+python3 -m unittest -v test_audit test_send_cap
 
 ## Local setup
 
@@ -204,23 +213,28 @@ freelancer-agent/
 ├── LICENSE
 └── README.md
 ```
-
 ## Current status
 
 Built and verified locally:
 
 - [x] Lead CRM pipeline
 - [x] Website audit engine
-- [x] SSRF and redirect-target validation
+- [x] SSRF, redirect-target, and response-size protection
 - [x] Outreach draft generation
 - [x] Human-approval queue
+- [x] Rejection-reason capture in the database, API, and dashboard
 - [x] CSV import with deduplication
 - [x] Follow-up generation
-- [x] Next.js dashboard
+- [x] Next.js dashboard with metrics cards
+- [x] Collapsible replies and archived-leads sections
+- [x] Archive and restore actions in the dashboard
 - [x] Reply classification
 - [x] Opt-out, lost-lead, and archived-lead enforcement
-- [x] Archive and restore backend support
 - [x] Daily send cap
+- [x] Backend environment example
+- [x] Fictional demo-data seed
+- [x] Metrics endpoint
+- [x] 12 automated backend tests
 - [x] n8n scheduling for sending, follow-ups, and reply checking
 
 The complete loop has been tested with test data: lead creation, audit, draft generation, approval, sending, reply matching, classification, and response-draft creation.
@@ -230,11 +244,10 @@ The complete loop has been tested with test data: lead creation, audit, draft ge
 - [ ] Authentication for the backend, dashboard, and n8n before deployment
 - [ ] Lead discovery
 - [ ] Proposal generator and payment flow
-- [ ] Metrics
-- [ ] Automated tests
+- [ ] Learn from rejection reasons and edits made before approval
+- [ ] More automated tests
 - [ ] Deployment setup
-- [ ] Archived-leads view and restore action in the dashboard
-- [ ] DNS-rebinding and response-size protections for website auditing
+- [ ] DNS-rebinding protection for website auditing
 - [ ] Dedicated sending domain with SPF, DKIM, DMARC, warm-up, and unsubscribe handling before real outreach
 
 ## Limitations
@@ -244,6 +257,8 @@ The complete loop has been tested with test data: lead creation, audit, draft ge
 - SQLite is suitable for the current single-user version, not a multi-user deployment.
 - Real outreach requires a dedicated sending domain and proper email authentication.
 - Reply classification is rules-first and will need improvement as real reply patterns are collected.
+- Rejection reasons are captured, but the agent does not yet use them to improve future drafts automatically.
+- DNS-rebinding protection for website auditing is not complete yet.
 
 ## Licence
 
