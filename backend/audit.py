@@ -58,37 +58,86 @@ def is_safe_url(url):
     return True
 
 
-def safe_fetch(method, url, timeout, headers=None, max_redirects=5):
-    """Fetch a public URL, validating every redirect target first."""
+def safe_fetch(
+    method,
+    url,
+    timeout,
+    headers=None,
+    max_redirects=5,
+    max_response_bytes=2_000_000,
+):
+    """Fetch a public URL, validating redirects and limiting response size."""
     current_url = url
 
     for redirect_count in range(max_redirects + 1):
         if not is_safe_url(current_url):
             raise ValueError(f"Blocked unsafe URL: {current_url}")
 
-        response = httpx.request(
+        with httpx.stream(
             method,
             current_url,
             timeout=timeout,
             follow_redirects=False,
             headers=headers,
-        )
+        ) as response:
+            cleaned_headers = {
+                key: value
+                for key, value in response.headers.items()
+                if key.lower()
+                not in ("content-encoding", "content-length", "transfer-encoding")
+            }
+            if response.status_code in (301, 302, 303, 307, 308):
+                location = response.headers.get("location")
 
-        if response.status_code not in (301, 302, 303, 307, 308):
-            return response
+                if not location:
+                    return httpx.Response(
+                        response.status_code,
+                        headers=cleaned_headers,
+                        content=b"",
+                        request=response.request,
+                    )
 
-        location = response.headers.get("location")
-        if not location:
-            return response
-        if redirect_count == max_redirects:
-            raise ValueError("Too many redirects")
+                if redirect_count == max_redirects:
+                    raise ValueError("Too many redirects")
 
-        current_url = urljoin(current_url, location)
+                current_url = urljoin(current_url, location)
+                continue
+
+            content_length = response.headers.get("content-length")
+            if content_length:
+                try:
+                    declared_size = int(content_length)
+                except ValueError:
+                    declared_size = None
+
+                if declared_size is not None and declared_size > max_response_bytes:
+                    raise ValueError(
+                        f"Response too large: {declared_size} bytes "
+                        f"(limit {max_response_bytes})"
+                    )
+
+            chunks = []
+            total_bytes = 0
+
+            for chunk in response.iter_bytes():
+                total_bytes += len(chunk)
+
+                if total_bytes > max_response_bytes:
+                    raise ValueError(
+                        f"Response too large: more than "
+                        f"{max_response_bytes} bytes"
+                    )
+
+                chunks.append(chunk)
+
+            return httpx.Response(
+                response.status_code,
+                headers=cleaned_headers,
+                content=b"".join(chunks),
+                request=response.request,
+            )
 
     raise ValueError("Too many redirects")
-
-
-
 
 def audit_website(url):
     findings = []
