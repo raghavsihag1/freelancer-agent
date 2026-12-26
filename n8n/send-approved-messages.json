@@ -4,16 +4,9 @@
     {
       "parameters": {
         "url": "http://127.0.0.1:8000/messages/ready-to-send",
-        "options": {},
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "x-api-key",
-              "value": "={{ $env.FREELANCER_API_KEY }}"
-            }
-          ]
-        }
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -22,22 +15,21 @@
         0
       ],
       "id": "a3a2e2a4-76eb-4ea1-849f-9a5fe838ab39",
-      "name": "HTTP Request"
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "zib0Ln5ASL267aux",
+          "name": "Header Auth account"
+        }
+      }
     },
     {
       "parameters": {
         "method": "POST",
         "url": "=http://127.0.0.1:8000/messages/{{ $('HTTP Request').item.json.id }}/mark-sent",
-        "options": {},
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "x-api-key",
-              "value": "={{ $env.FREELANCER_API_KEY }}"
-            }
-          ]
-        }
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -46,7 +38,13 @@
         0
       ],
       "id": "d40c61a8-ab76-4b87-a839-0fa17e8bc0ba",
-      "name": "HTTP Request1"
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "zib0Ln5ASL267aux",
+          "name": "Header Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -134,7 +132,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "7885a22a-bafb-4858-9435-d4bb7a3c635b",
+  "versionId": "b50d83ac-7d33-4a15-a9e5-2f7f7b4c7c0e",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "a0307f2264859f1dca65135364d94fc508d8475f0a0ad5030ad03b5d62a8e726"

@@ -24,16 +24,9 @@
       "parameters": {
         "method": "POST",
         "url": "http://127.0.0.1:8000/followups/generate",
-        "options": {},
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "x-api-key",
-              "value": "={{ $env.FREELANCER_API_KEY }}"
-            }
-          ]
-        }
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -42,7 +35,13 @@
         0
       ],
       "id": "24880d39-380f-42c6-9f49-ad8900034c96",
-      "name": "HTTP Request"
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "zib0Ln5ASL267aux",
+          "name": "Header Auth account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -64,7 +63,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "6111da07-d630-4f86-89f3-daac8f2c1980",
+  "versionId": "1de33172-8c3b-4af5-bd92-c1dcf80db296",
   "meta": {
     "instanceId": "a0307f2264859f1dca65135364d94fc508d8475f0a0ad5030ad03b5d62a8e726"
   },
