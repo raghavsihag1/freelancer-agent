@@ -145,9 +145,19 @@ http://127.0.0.1:8000/docs
 
 Optional send-cap configuration:
 
+Copy the example environment file from inside `backend/`:
+
 ```bash
-DAILY_SEND_LIMIT=20 uvicorn main:app --reload --port 8000
+cp .env.example .env
 ```
+
+Edit `.env` if needed, then start the backend with:
+
+```bash
+uvicorn main:app --reload --port 8000 --env-file .env
+```
+
+Never commit `.env`. Email credentials belong in n8n, not in this file.
 
 ### 3. Start the dashboard
 
