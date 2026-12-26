@@ -25,11 +25,37 @@ type Lead = {
   archived_at: string | null;
 };
 
+type Metrics = {
+  leads: {
+    active: number;
+    archived: number;
+    by_stage: Record<string, number>;
+  };
+  messages: {
+    by_status: Record<string, number>;
+  };
+  replies: {
+    total: number;
+    by_intent: Record<string, number>;
+  };
+  audits: {
+    completed: number;
+    average_score: number | null;
+  };
+  send_cap: {
+    daily_limit: number;
+    sent_today: number;
+    remaining_today: number;
+    timezone: string;
+  };
+};
+
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [approved, setApproved] = useState<Message[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [archivedLeads, setArchivedLeads] = useState<Lead[]>([]);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [replies, setReplies] = useState<any[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -49,17 +75,20 @@ export default function Home() {
 
   async function load() {
     try {
-      const [m, a, l, r, archived] = await Promise.all([
-        fetch(`${API}/messages?status=pending_approval`),
-        fetch(`${API}/messages?status=approved`),
-        fetch(`${API}/leads`),
-        fetch(`${API}/replies`),
-        fetch(`${API}/leads?include_archived=true`),
-      ]);
-      setMessages(await m.json());
-      setApproved(await a.json());
-      setLeads(await l.json());
-      setReplies(await r.json());
+        const [m, a, l, r, archived, metricsResponse] =
+          await Promise.all([
+            fetch(`${API}/messages?status=pending_approval`),
+            fetch(`${API}/messages?status=approved`),
+            fetch(`${API}/leads`),
+            fetch(`${API}/replies`),
+            fetch(`${API}/leads?include_archived=true`),
+            fetch(`${API}/metrics`),
+          ]);
+        setMessages(await m.json());
+        setApproved(await a.json());
+        setLeads(await l.json());
+        setReplies(await r.json());
+        setMetrics(await metricsResponse.json());
 
       const allLeads: Lead[] = await archived.json();
       setArchivedLeads(
@@ -228,6 +257,34 @@ export default function Home() {
           {error}
         </p>
       )}
+
+      {metrics && (
+        <section className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3">
+          {[
+            ["Active leads", metrics.leads.active],
+            [
+              "Pending approval",
+              metrics.messages.by_status.pending_approval ?? 0,
+            ],
+            [
+              "Sent today",
+              `${metrics.send_cap.sent_today} / ${metrics.send_cap.daily_limit}`,
+            ],
+            ["Remaining today", metrics.send_cap.remaining_today],
+            ["Replies", metrics.replies.total],
+            [
+              "Average audit score",
+              metrics.audits.average_score ?? "—",
+            ],
+          ].map(([label, value]) => (
+            <article key={label} className="rounded border p-4">
+              <p className="text-sm text-gray-500">{label}</p>
+              <p className="mt-1 text-2xl font-bold">{value}</p>
+            </article>
+          ))}
+        </section>
+      )}
+
 
       <h2 className="mt-10 text-xl font-semibold">Add lead</h2>
       <div className="mt-3 grid grid-cols-2 gap-3">
