@@ -63,6 +63,30 @@ def init_db():
     )
     """
 )
+    conn.execute(
+    """
+    CREATE TABLE IF NOT EXISTS discovered_leads (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        business_name TEXT NOT NULL,
+        segment TEXT,
+        city TEXT,
+        website TEXT,
+        email TEXT,
+        phone TEXT,
+        source TEXT,
+        source_url TEXT,
+        status TEXT NOT NULL DEFAULT 'pending_review'
+            CHECK (status IN ('pending_review', 'approved', 'rejected', 'imported')),
+        score INTEGER,
+        notes TEXT,
+        imported_lead_id INTEGER REFERENCES leads(id),
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        reviewed_at TEXT
+    )
+    """
+)
+
     lead_columns = [
         row[1]
         for row in conn.execute("PRAGMA table_info(leads)").fetchall()
