@@ -1059,3 +1059,90 @@ def reject_discovered_lead(discovered_lead_id: int):
         discovered_lead_id,
         "rejected",
     )
+
+
+
+@app.post("/discovery/{discovered_lead_id}/import")
+def import_discovered_lead(discovered_lead_id: int):
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT * FROM discovered_leads WHERE id = ?",
+        (discovered_lead_id,),
+    ).fetchone()
+
+    if row is None:
+        conn.close()
+        raise HTTPException(
+            status_code=404,
+            detail="Discovered lead not found",
+        )
+
+    if row["status"] != "approved":
+        conn.close()
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Only approved discoveries can be imported; "
+                f"this one is {row['status']}"
+            ),
+        )
+
+    candidate = {
+        "business_name": row["business_name"],
+        "segment": row["segment"],
+        "city": row["city"],
+        "website": row["website"],
+        "email": row["email"],
+        "phone": row["phone"],
+    }
+
+    duplicate = find_duplicate(
+        conn,
+        candidate,
+        exclude_discovered_id=discovered_lead_id,
+    )
+    if duplicate:
+        conn.close()
+        return {
+            "imported": False,
+            "duplicate": duplicate,
+        }
+
+    cursor = conn.execute(
+        """
+        INSERT INTO leads (
+            business_name, segment, city, website, email, phone,
+            stage, source
+        )
+        VALUES (?, ?, ?, ?, ?, ?, 'new', 'discovery')
+        """,
+        (
+            candidate["business_name"],
+            candidate["segment"],
+            candidate["city"],
+            candidate["website"],
+            candidate["email"],
+            candidate["phone"],
+        ),
+    )
+    lead_id = cursor.lastrowid
+
+    conn.execute(
+        """
+        UPDATE discovered_leads
+        SET status = 'imported',
+            imported_lead_id = ?,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        """,
+        (lead_id, discovered_lead_id),
+    )
+    conn.commit()
+    conn.close()
+
+    return {
+        "imported": True,
+        "lead_id": lead_id,
+        "discovered_lead_id": discovered_lead_id,
+        "stage": "new",
+    }

@@ -116,7 +116,7 @@ def normalize_business_name(value):
     return re.sub(r"[^a-z0-9]+", "", value.lower())
 
 
-def find_duplicate(conn, candidate):
+def find_duplicate(conn, candidate, exclude_discovered_id=None):
     """Check discovered leads and CRM leads for an existing business."""
     candidate_email = normalize_email(candidate.get("email"))
     candidate_phone = normalize_phone(candidate.get("phone"))
@@ -133,6 +133,12 @@ def find_duplicate(conn, candidate):
         ).fetchall()
 
         for row in rows:
+            if (
+                table == "discovered_leads"
+                and exclude_discovered_id is not None
+                and row["id"] == exclude_discovered_id
+            ):
+                continue
             if candidate_email and normalize_email(row["email"]) == candidate_email:
                 return {"table": table, "id": row["id"], "reason": "email"}
 
