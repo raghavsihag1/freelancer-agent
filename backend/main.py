@@ -971,3 +971,91 @@ def discover_from_website(payload: DiscoveryWebsiteCreate):
     "contacts": contacts,
     "scoring": scoring,
 }
+
+
+
+@app.get("/discovery")
+def list_discovered_leads(status: str = "pending_review"):
+    allowed_statuses = {
+        "pending_review",
+        "approved",
+        "rejected",
+        "imported",
+    }
+    if status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid discovery status",
+        )
+
+    conn = get_connection()
+    rows = conn.execute(
+        """
+        SELECT *
+        FROM discovered_leads
+        WHERE status = ?
+        ORDER BY COALESCE(score, 0) DESC, created_at ASC, id ASC
+        """,
+        (status,),
+    ).fetchall()
+    conn.close()
+
+    return [dict(row) for row in rows]
+
+
+def _review_discovered_lead(discovered_lead_id, new_status):
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT * FROM discovered_leads WHERE id = ?",
+        (discovered_lead_id,),
+    ).fetchone()
+
+    if row is None:
+        conn.close()
+        raise HTTPException(
+            status_code=404,
+            detail="Discovered lead not found",
+        )
+
+    if row["status"] != "pending_review":
+        conn.close()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Discovered lead is already {row['status']}",
+        )
+
+    conn.execute(
+        """
+        UPDATE discovered_leads
+        SET status = ?,
+            reviewed_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        """,
+        (new_status, discovered_lead_id),
+    )
+    conn.commit()
+
+    updated = conn.execute(
+        "SELECT * FROM discovered_leads WHERE id = ?",
+        (discovered_lead_id,),
+    ).fetchone()
+    conn.close()
+
+    return dict(updated)
+
+
+@app.post("/discovery/{discovered_lead_id}/approve")
+def approve_discovered_lead(discovered_lead_id: int):
+    return _review_discovered_lead(
+        discovered_lead_id,
+        "approved",
+    )
+
+
+@app.post("/discovery/{discovered_lead_id}/reject")
+def reject_discovered_lead(discovered_lead_id: int):
+    return _review_discovered_lead(
+        discovered_lead_id,
+        "rejected",
+    )
