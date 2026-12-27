@@ -85,3 +85,76 @@ def extract_contacts(page_html, base_url):
         "phones": sorted(phones),
         "contact_links": sorted(contact_links),
     }
+
+
+
+def normalize_email(value):
+    return _clean_email(value) if value else ""
+
+
+def normalize_phone(value):
+    return _clean_phone(value) if value else ""
+
+
+def normalize_website(value):
+    if not value:
+        return ""
+
+    website = value.strip().lower()
+    if "://" not in website:
+        website = "https://" + website
+
+    parsed = urlparse(website)
+    host = parsed.netloc.removeprefix("www.")
+    path = parsed.path.rstrip("/")
+    return host + path
+
+
+def normalize_business_name(value):
+    if not value:
+        return ""
+    return re.sub(r"[^a-z0-9]+", "", value.lower())
+
+
+def find_duplicate(conn, candidate):
+    """Check discovered leads and CRM leads for an existing business."""
+    candidate_email = normalize_email(candidate.get("email"))
+    candidate_phone = normalize_phone(candidate.get("phone"))
+    candidate_website = normalize_website(candidate.get("website"))
+    candidate_name = normalize_business_name(candidate.get("business_name"))
+    candidate_city = (candidate.get("city") or "").strip().lower()
+
+    for table in ("discovered_leads", "leads"):
+        rows = conn.execute(
+            f"""
+            SELECT id, business_name, city, website, email, phone
+            FROM {table}
+            """
+        ).fetchall()
+
+        for row in rows:
+            if candidate_email and normalize_email(row["email"]) == candidate_email:
+                return {"table": table, "id": row["id"], "reason": "email"}
+
+            if candidate_phone and normalize_phone(row["phone"]) == candidate_phone:
+                return {"table": table, "id": row["id"], "reason": "phone"}
+
+            if candidate_website and normalize_website(row["website"]) == candidate_website:
+                return {"table": table, "id": row["id"], "reason": "website"}
+
+            same_name = (
+                candidate_name
+                and normalize_business_name(row["business_name"]) == candidate_name
+            )
+            same_city = (
+                candidate_city
+                and (row["city"] or "").strip().lower() == candidate_city
+            )
+            if same_name and same_city:
+                return {
+                    "table": table,
+                    "id": row["id"],
+                    "reason": "business_name_and_city",
+                }
+
+    return None
