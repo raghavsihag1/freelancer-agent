@@ -47,10 +47,55 @@ def sent_today_count(conn) -> int:
 app = FastAPI(title="Freelancer Agent API")
 
 import secrets
+import time
+from collections import defaultdict, deque
 
 from fastapi import Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+
+request_times = defaultdict(deque)
+
+
+def rate_limit_per_minute() -> int:
+    try:
+        return max(
+            0,
+            int(os.getenv("RATE_LIMIT_PER_MINUTE", "120")),
+        )
+    except ValueError:
+        return 120
+
+
+@app.middleware("http")
+async def rate_limit_requests(request: Request, call_next):
+    limit = rate_limit_per_minute()
+
+    if (
+        limit == 0
+        or request.method == "OPTIONS"
+        or request.url.path == "/health"
+    ):
+        return await call_next(request)
+
+    client_ip = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+    window_start = now - 60
+    times = request_times[client_ip]
+
+    while times and times[0] <= window_start:
+        times.popleft()
+
+    if len(times) >= limit:
+        retry_after = max(1, int(times[0] + 60 - now))
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Too many requests"},
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    times.append(now)
+    return await call_next(request)
 
 
 @app.middleware("http")
