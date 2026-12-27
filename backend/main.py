@@ -12,7 +12,8 @@ from database import STAGES, get_connection, init_db
 
 import json
 
-from audit import audit_website
+from audit import audit_website, safe_fetch
+from discovery import extract_contacts, find_duplicate
 
 from replies import classify_reply, draft_reply_response
 
@@ -836,6 +837,127 @@ def metrics():
             "remaining_today": max(limit - sent_today, 0),
             "timezone": "Asia/Kolkata",
         },
+    }
+
+
+
+class DiscoveryWebsiteCreate(BaseModel):
+    business_name: str
+    website: str
+    segment: Optional[str] = None
+    city: Optional[str] = None
+    source: Optional[str] = "website"
+
+
+@app.post("/discovery/from-website")
+def discover_from_website(payload: DiscoveryWebsiteCreate):
+    business_name = payload.business_name.strip()
+    website = payload.website.strip()
+
+    if not business_name or not website:
+        raise HTTPException(
+            status_code=400,
+            detail="business_name and website are required",
+        )
+
+    if "://" not in website:
+        website = "https://" + website
+
+    try:
+        response = safe_fetch("GET", website, timeout=10)
+    except Exception as error:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Could not fetch website: {error}",
+        )
+
+    if response.status_code >= 400:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Website returned HTTP {response.status_code}",
+        )
+
+    final_url = str(response.url)
+    contacts = extract_contacts(response.text, final_url)
+
+    if not contacts["emails"] and not contacts["phones"]:
+        for contact_link in contacts["contact_links"][:2]:
+            try:
+                contact_response = safe_fetch(
+                    "GET",
+                    contact_link,
+                    timeout=10,
+                )
+            except Exception:
+                continue
+
+            if contact_response.status_code >= 400:
+                continue
+
+            more_contacts = extract_contacts(
+                contact_response.text,
+                str(contact_response.url),
+            )
+            contacts["emails"] = sorted(
+                set(contacts["emails"]) | set(more_contacts["emails"])
+            )
+            contacts["phones"] = sorted(
+                set(contacts["phones"]) | set(more_contacts["phones"])
+            )
+
+            if contacts["emails"] or contacts["phones"]:
+                break
+
+    candidate = {
+        "business_name": business_name,
+        "segment": payload.segment,
+        "city": payload.city,
+        "website": final_url,
+        "email": contacts["emails"][0] if contacts["emails"] else None,
+        "phone": contacts["phones"][0] if contacts["phones"] else None,
+    }
+
+    conn = get_connection()
+    duplicate = find_duplicate(conn, candidate)
+
+    if duplicate:
+        conn.close()
+        return {
+            "created": False,
+            "duplicate": duplicate,
+            "contacts": contacts,
+        }
+
+    cursor = conn.execute(
+        """
+        INSERT INTO discovered_leads (
+            business_name, segment, city, website, email, phone,
+            source, source_url, status, notes
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?)
+        """,
+        (
+            candidate["business_name"],
+            candidate["segment"],
+            candidate["city"],
+            candidate["website"],
+            candidate["email"],
+            candidate["phone"],
+            payload.source or "website",
+            final_url,
+            json.dumps({"contacts": contacts}),
+        ),
+    )
+    conn.commit()
+    discovered_id = cursor.lastrowid
+    conn.close()
+
+    return {
+        "created": True,
+        "discovered_lead_id": discovered_id,
+        "status": "pending_review",
+        "candidate": candidate,
+        "contacts": contacts,
     }
 
 
