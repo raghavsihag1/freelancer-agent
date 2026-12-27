@@ -13,8 +13,11 @@ from database import STAGES, get_connection, init_db
 import json
 
 from audit import audit_website, safe_fetch
-from discovery import extract_contacts, find_duplicate
-
+from discovery import (
+    extract_contacts,
+    find_duplicate,
+    score_discovered_lead,
+)
 from replies import classify_reply, draft_reply_response
 
 import re
@@ -917,6 +920,8 @@ def discover_from_website(payload: DiscoveryWebsiteCreate):
         "phone": contacts["phones"][0] if contacts["phones"] else None,
     }
 
+    scoring = score_discovered_lead(candidate)
+
     conn = get_connection()
     duplicate = find_duplicate(conn, candidate)
 
@@ -929,35 +934,40 @@ def discover_from_website(payload: DiscoveryWebsiteCreate):
         }
 
     cursor = conn.execute(
-        """
-        INSERT INTO discovered_leads (
-            business_name, segment, city, website, email, phone,
-            source, source_url, status, notes
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?)
-        """,
-        (
-            candidate["business_name"],
-            candidate["segment"],
-            candidate["city"],
-            candidate["website"],
-            candidate["email"],
-            candidate["phone"],
-            payload.source or "website",
-            final_url,
-            json.dumps({"contacts": contacts}),
-        ),
+    """
+    INSERT INTO discovered_leads (
+        business_name, segment, city, website, email, phone,
+        source, source_url, status, score, notes
     )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?)
+    """,
+    (
+        candidate["business_name"],
+        candidate["segment"],
+        candidate["city"],
+        candidate["website"],
+        candidate["email"],
+        candidate["phone"],
+        payload.source or "website",
+        final_url,
+        scoring["score"],
+        json.dumps(
+            {
+                "contacts": contacts,
+                "scoring": scoring,
+            }
+        ),
+    ),
+)
     conn.commit()
     discovered_id = cursor.lastrowid
     conn.close()
 
     return {
-        "created": True,
-        "discovered_lead_id": discovered_id,
-        "status": "pending_review",
-        "candidate": candidate,
-        "contacts": contacts,
-    }
-
-
+    "created": True,
+    "discovered_lead_id": discovered_id,
+    "status": "pending_review",
+    "candidate": candidate,
+    "contacts": contacts,
+    "scoring": scoring,
+}

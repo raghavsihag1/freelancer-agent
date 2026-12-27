@@ -158,3 +158,47 @@ def find_duplicate(conn, candidate):
                 }
 
     return None
+
+
+
+
+def score_discovered_lead(candidate, audit_score=None):
+    """Score a discovered business from 0 to 100 for review priority."""
+    score = 0
+    reasons = []
+
+    if candidate.get("email"):
+        score += 25
+        reasons.append("public email found")
+
+    if candidate.get("phone"):
+        score += 15
+        reasons.append("public phone found")
+
+    if candidate.get("website"):
+        score += 10
+        reasons.append("website found")
+    else:
+        score += 25
+        reasons.append("no website found")
+
+    if candidate.get("segment"):
+        score += 5
+        reasons.append("segment known")
+
+    if candidate.get("city"):
+        score += 5
+        reasons.append("city known")
+
+    if audit_score is not None:
+        bounded_audit = max(0, min(100, audit_score))
+        opportunity_points = round((100 - bounded_audit) * 0.4)
+        score += opportunity_points
+        reasons.append(
+            f"website audit score {bounded_audit}/100"
+        )
+
+    return {
+        "score": min(score, 100),
+        "reasons": reasons,
+    }
