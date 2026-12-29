@@ -267,7 +267,7 @@ Run the backend test suite:
 ```bash
 cd backend
 source ../.venv/bin/activate
-python3 -m unittest -v test_audit test_send_cap test_replies test_auth
+python3 -m unittest -v test_audit test_send_cap test_replies test_auth test_discovery test_rate_limit
 ```
 
 The suite currently contains 19 tests covering:
@@ -313,8 +313,13 @@ Built and verified locally:
 - [x] Authenticated dashboard proxy
 - [x] n8n Header Auth for backend requests
 - [x] Fictional demo-data seed with no approved messages
-- [x] 19 automated backend tests
+- [x] 28 automated backend tests
 - [x] n8n scheduling for sending, follow-ups, and reply checking
+- [x] Lead discovery: public contact extraction from business websites,
+  dedupe against discovered and CRM leads, 0-100 review scoring,
+  pending-review queue, approved-only CRM import
+- [x] Per-IP rate limiting (default 120 requests/minute, configurable
+  with RATE_LIMIT_PER_MINUTE; /health exempt)
 
 The complete loop has been tested locally with test data: lead creation, audit, draft generation, approval, sending, reply matching, classification, and response-draft creation.
 
@@ -332,7 +337,7 @@ The complete loop has been tested locally with test data: lead creation, audit, 
 
 ## Limitations
 
-- Lead discovery is not built yet; leads are currently added manually or imported from CSV.
+- Discovered leads never enter the CRM automatically; each one waitsin the pending-review queue until it is approved for import.
 - Backend API-key authentication is implemented, but the dashboard does not yet have user login. Do not expose the dashboard publicly without separate access control.
 - If no API key is configured, the backend allows local unauthenticated access. Deployment must set `FREELANCER_API_KEY`.
 - Rejection reasons are captured, but the agent does not yet learn automatically from them.
