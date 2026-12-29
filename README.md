@@ -1,10 +1,12 @@
 # Freelancer Agent
 
-Freelancer Agent is a local-first client-acquisition system being built for a solo freelancer. It audits a business website, turns the findings into a personalised outreach draft, waits for human approval before sending, schedules follow-ups, classifies replies, and keeps every lead in a CRM pipeline.
+Freelancer Agent is a local-first client-acquisition and business-enquiry system being built for a solo freelancer. It audits a business website, turns the findings into a personalised outreach draft, waits for human approval before sending, schedules follow-ups, classifies replies, and keeps every lead in a CRM pipeline.
 
-The first user is the builder. The first offer is website and SEO services for businesses across India.
+The same engine also powers business enquiry demos. The clinic demo captures patient enquiries, and the coaching demo captures student admission enquiries. Each enquiry becomes a dashboard lead with an acknowledgement draft for approval.
 
-> **Status:** In development. The complete workflow has been verified locally with test and fictional demo data. It is not yet deployed or used for real outreach.
+The first user is the builder. The first offers are website and SEO services, plus enquiry automation for local businesses across India.
+
+> **Status:** In development. The core workflow and both enquiry demos have been verified locally with test and fictional demo data. Manual WhatsApp demo outreach has begun. Automated WhatsApp sending is planned for the full client setup and is not connected yet. The system is not yet deployed for paying clients.
 
 ![Freelancer Agent dashboard](docs/dashboard.png)
 
@@ -122,6 +124,24 @@ The backend exposes a `/metrics` endpoint, and the dashboard displays:
 The backend includes a demo-data seed containing clearly fictional businesses. It is intended for local testing and dashboard screenshots.
 
 The seed creates pending and rejected drafts, sent-message history, and one reply. It deliberately creates no approved messages, so n8n cannot send demo email.
+
+### Business enquiry demos
+
+Two enquiry demos run on the same backend and dashboard:
+
+- **Clinic demo** (`/clinic-demo`): patient name, phone/WhatsApp, treatment, and preferred day/time
+- **Coaching demo** (`/coaching-demo`): student name, phone/WhatsApp, course, class/qualification, preferred batch timing, and demo-class interest
+
+Each form creates a dashboard lead. Clinic and coaching rows show an **Acknowledgement** action instead of website-audit actions. Clicking it creates an acknowledgement draft in the approval queue, addressed to the patient's or student's phone number.
+
+The demos prove enquiry capture, dashboard tracking, draft generation, and approval control. WhatsApp sending and reply handling are planned for the full client setup through the WhatsApp Business API and are not connected in the current demos.
+
+Showcase branches:
+
+- `demo/clinic`
+- `demo/coaching`
+
+`main` remains the integrated product branch.
 
 ## Safety controls
 
@@ -270,13 +290,16 @@ source ../.venv/bin/activate
 python3 -m unittest -v test_audit test_send_cap test_replies test_auth test_discovery test_rate_limit
 ```
 
-The suite currently contains 19 tests covering:
+The suite currently contains 28 tests covering:
 
 - SSRF and redirect-target validation
 - Audit response-size limits
 - Daily send-cap behaviour
 - Archived-lead reply filtering
 - API-key authentication
+- Lead-discovery contact extraction, normalisation, deduplication, and scoring
+- Per-IP rate limiting
+
 
 ## Project structure
 
@@ -320,31 +343,44 @@ Built and verified locally:
   pending-review queue, approved-only CRM import
 - [x] Per-IP rate limiting (default 120 requests/minute, configurable
   with RATE_LIMIT_PER_MINUTE; /health exempt)
+- [x] Single-user dashboard password login and logout
+- [x] Clinic enquiry demo with acknowledgement draft generation
+- [x] Coaching enquiry demo with acknowledgement draft generation
+- [x] Phone-number display in the message approval queue for clinic and coaching enquiries
+- [x] Manual WhatsApp demo outreach to local clinics
 
 The complete loop has been tested locally with test data: lead creation, audit, draft generation, approval, sending, reply matching, classification, and response-draft creation.
 
+The clinic and coaching demos have been tested locally with fictional enquiries: form submission, dashboard lead creation, acknowledgement draft generation, and approval-queue display.
+
 ## Roadmap
 
-- [ ] Dashboard user authentication or private access control before public deployment
-- [ ] Lead discovery
+- [ ] WhatsApp Business API integration for approved acknowledgement and follow-up sending
+- [ ] WhatsApp reply, delivery-status, and opt-out webhook handling
+- [ ] Clinic 24-hour and 72-hour follow-up drafts
+- [ ] Coaching demo-class reminder and admission follow-up drafts
+- [ ] Salon enquiry demo
+- [ ] Coaching institute outreach with demo proof
 - [ ] Learn from rejection reasons and edits made before approval
 - [ ] Proposal generator and payment flow
-- [ ] Rate limiting
 - [ ] DNS-rebinding protection for website auditing
 - [ ] Deployment setup
-- [ ] Dedicated sending domain with SPF, DKIM, DMARC, warm-up, and unsubscribe handling before real outreach
+- [ ] Dedicated sending domain with SPF, DKIM, DMARC, warm-up, and unsubscribe handling before automated email outreach
 - [ ] More automated tests
 
 ## Limitations
 
-- Discovered leads never enter the CRM automatically; each one waitsin the pending-review queue until it is approved for import.
-- Backend API-key authentication is implemented, but the dashboard does not yet have user login. Do not expose the dashboard publicly without separate access control.
+- Discovered leads never enter the CRM automatically; each one waits in the pending-review queue until it is approved for import.
+- Dashboard password login is single-user. Public deployment still needs tested access control, strong unique secrets, and deployment hardening.
 - If no API key is configured, the backend allows local unauthenticated access. Deployment must set `FREELANCER_API_KEY`.
+- Clinic and coaching demos capture enquiries and create acknowledgement drafts, but WhatsApp sending and reply handling are not connected yet.
+- Clinic and coaching follow-up drafts are planned for the full setup and are not built in the current demos.
 - Rejection reasons are captured, but the agent does not yet learn automatically from them.
 - SQLite is suitable for the current single-user version, not a multi-user deployment.
-- Real outreach requires a dedicated sending domain and proper email authentication.
+- Automated email outreach requires a dedicated sending domain and proper email authentication.
 - Reply classification is rules-first and will need improvement as real reply patterns are collected.
 - DNS-rebinding protection for audit fetching is not complete.
+
 
 ## Licence
 
