@@ -338,6 +338,23 @@ def create_draft(lead_id: int):
         conn.close()
         return {"message_id": message_id, "status": "pending_approval", "subject": subject, "body": body}
 
+    if (lead["source"] or "").startswith("coaching-demo"):
+        subject = "Thank you for your admission enquiry"
+        body = (
+            f"Hi {lead['business_name']}, thank you for your enquiry about "
+            f"{lead['segment'] or 'our course'}. "
+            "Our counsellor will confirm your demo class and batch timing shortly. "
+            "Reply here if you have any question."
+        )
+        cursor = conn.execute(
+            "INSERT INTO messages (lead_id, kind, subject, body) VALUES (?, 'coaching_ack', ?, ?)",
+            (lead_id, subject, body),
+        )
+        conn.commit()
+        message_id = cursor.lastrowid
+        conn.close()
+        return {"message_id": message_id, "status": "pending_approval", "subject": subject, "body": body}
+        
     
     if not lead["audit_notes"]:
         conn.close()

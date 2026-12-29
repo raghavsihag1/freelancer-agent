@@ -654,7 +654,7 @@ async function discoveryAction(
                 <td>{l.stage}</td>
                 <td>{l.audit_score ?? "-"}</td>
                 <td className="space-x-2 py-2">
-                  {l.source?.startsWith("clinic-demo") ? (
+                  {l.source?.startsWith("clinic-demo") || l.source?.startsWith("coaching-demo") ? (
                     <button
                       onClick={() => leadAction(l.id, "draft")}
                       className="rounded border px-2 py-1"
