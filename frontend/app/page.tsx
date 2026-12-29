@@ -22,6 +22,7 @@ type Lead = {
   city: string | null;
   stage: string;
   audit_score: number | null;
+  source: string | null;
   archived_at: string | null;
 };
 
@@ -652,18 +653,29 @@ async function discoveryAction(
                 <td>{l.stage}</td>
                 <td>{l.audit_score ?? "-"}</td>
                 <td className="space-x-2 py-2">
-                  <button
-                    onClick={() => leadAction(l.id, "audit")}
-                    className="rounded border px-2 py-1"
-                  >
-                    Audit
-                  </button>
-                  <button
-                    onClick={() => leadAction(l.id, "draft")}
-                    className="rounded border px-2 py-1"
-                  >
-                    Draft
-                  </button>
+                  {l.source?.startsWith("clinic-demo") ? (
+                    <button
+                      onClick={() => leadAction(l.id, "draft")}
+                      className="rounded border px-2 py-1"
+                    >
+                      Acknowledgement
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => leadAction(l.id, "audit")}
+                        className="rounded border px-2 py-1"
+                      >
+                        Audit
+                      </button>
+                      <button
+                        onClick={() => leadAction(l.id, "draft")}
+                        className="rounded border px-2 py-1"
+                      >
+                        Draft
+                      </button>
+                    </>
+                  )}
 
                   <button
                     onClick={() => archiveLead(l)}
