@@ -320,6 +320,24 @@ def create_draft(lead_id: int):
         status_code=400,
         detail=f"Lead is {lead['stage']}. No further outreach allowed.",
     )
+
+    if (lead["source"] or "").startswith("clinic-demo"):
+        subject = "Thank you for your enquiry"
+        body = (
+            f"Hi {lead['business_name']}, thank you for your enquiry about "
+            f"{lead['segment'] or 'your consultation'}. "
+            "Our clinic team will confirm your preferred time shortly. "
+            "Reply here if you have any question."
+        )
+        cursor = conn.execute(
+            "INSERT INTO messages (lead_id, kind, subject, body) VALUES (?, 'clinic_ack', ?, ?)",
+            (lead_id, subject, body),
+        )
+        conn.commit()
+        message_id = cursor.lastrowid
+        conn.close()
+        return {"message_id": message_id, "status": "pending_approval", "subject": subject, "body": body}
+
     
     if not lead["audit_notes"]:
         conn.close()
