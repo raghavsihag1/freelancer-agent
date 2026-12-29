@@ -965,7 +965,13 @@ def discover_from_website(payload: DiscoveryWebsiteCreate):
         "phone": contacts["phones"][0] if contacts["phones"] else None,
     }
 
-    scoring = score_discovered_lead(candidate)
+    try:
+        audit_result = audit_website(final_url)
+        audit_score = audit_result.get("score")
+    except Exception:
+        audit_score = None
+
+    scoring = score_discovered_lead(candidate, audit_score=audit_score)
 
     conn = get_connection()
     duplicate = find_duplicate(conn, candidate)
