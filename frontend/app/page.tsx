@@ -13,6 +13,7 @@ type Message = {
   status: string;
   business_name: string;
   lead_email: string | null;
+  lead_phone: string | null;
 };
 
 type Lead = {
@@ -520,7 +521,7 @@ async function discoveryAction(
         {messages.map((m) => (
           <article key={m.id} className="rounded border p-4">
             <p className="text-sm text-gray-500">
-              {m.business_name} · {m.kind} · to {m.lead_email ?? "no email"}
+              {m.business_name} · {m.kind} · to {m.lead_email || m.lead_phone || "no contact"}
             </p>
             <input
               value={edits[m.id]?.subject ?? m.subject}
@@ -595,7 +596,7 @@ async function discoveryAction(
         {approved.map((m) => (
           <article key={m.id} className="rounded border p-4">
             <p className="text-sm text-gray-500">
-              {m.business_name} · {m.kind} · to {m.lead_email ?? "no email"}
+              {m.business_name} · {m.kind} · to {m.lead_email || m.lead_phone || "no contact"}
             </p>
             <h3 className="mt-1 font-semibold">{m.subject}</h3>
             <button

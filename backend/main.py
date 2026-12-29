@@ -363,7 +363,7 @@ def list_messages(status: str = "pending_approval"):
     conn = get_connection()
     rows = conn.execute(
         """
-        SELECT messages.*, leads.business_name, leads.email AS lead_email
+        SELECT messages.*, leads.business_name, leads.email AS lead_email, leads.phone AS lead_phone
         FROM messages JOIN leads ON leads.id = messages.lead_id
         WHERE messages.status = ?
         ORDER BY messages.id DESC
@@ -412,7 +412,7 @@ def ready_to_send():
 
     rows = conn.execute(
         """
-        SELECT messages.*, leads.business_name, leads.email AS lead_email
+        SELECT messages.*, leads.business_name, leads.email AS lead_email, leads.phone AS lead_phone
         FROM messages
         JOIN leads ON leads.id = messages.lead_id
         WHERE messages.status = 'approved'
