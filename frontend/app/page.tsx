@@ -356,6 +356,16 @@ async function discoveryAction(
         Approval queue and pipeline. Nothing sends without your approval.
       </p>
 
+      <button
+        onClick={async () => {
+          await fetch("/api/logout", { method: "POST" });
+          window.location.href = "/login";
+        }}
+        className="mt-4 rounded bg-gray-900 px-4 py-2 text-white"
+      >
+        Logout
+      </button>
+
       {error && (
         <p className="mt-4 rounded bg-red-100 px-4 py-2 text-red-800">
           {error}
